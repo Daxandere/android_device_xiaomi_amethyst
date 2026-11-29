@@ -49,7 +49,6 @@ typedef struct {
   _IOW(TOUCH_MAGIC, IOCTL_IDX_COMMON_DATA, touch_base)
 
 #define DISP_FEATURE_PATH "/dev/mi_display/disp_feature"
-#define DISP_POWER_ON 1
 
 #define COMMAND_NIT 10
 #define PARAM_NIT_FOD 1
@@ -80,7 +79,7 @@ static bool readBool(int fd) {
 }
 
 static disp_event_resp *parseDispEvent(int fd) {
-  static char buf[1024];
+  alignas(disp_event_resp) static char buf[1024];
   memset(buf, 0, sizeof(buf));
   ssize_t n = read(fd, buf, sizeof(buf));
   if (n < static_cast<ssize_t>(sizeof(disp_event)))
@@ -165,6 +164,15 @@ public:
     default:
       break;
     }
+  }
+
+  void onAuthenticationSucceeded() override {
+    activateShield(SHIELD_DURATION_AUTH_END_MS);
+    onFingerUp();
+  }
+
+  void onAuthenticationFailed() override {
+    onFingerUp();
   }
 
   void cancel() override {
@@ -259,7 +267,7 @@ private:
   }
 
   void handlePowerEvent(disp_event_resp *resp) {
-    bool screenOn = (resp->data[0] == DISP_POWER_ON);
+    bool screenOn = (resp->data[0] == MI_DISP_POWER_ON);
     bool wasScreenOn = mScreenOn.exchange(screenOn);
 
     if (screenOn) {
