@@ -615,3 +615,43 @@ service vendor.audio-hal /vendor/bin/hw/android.hardware.audio.service
     socket audio_us_socket_0 seqpacket 0666 system system
     onrestart restart audioserver
 
+# On clean flash, /sys/kernel/smartpa/smartpa_type is created by machine_dlkm.ko
+# inside msm_asoc_machine_probe() only after ADSP boots asynchronously, so
+# persist.vendor.audio.pa.smartpa_type is still empty when vendor.audio-hal
+# starts on boot #1. AHAL calls AudioDevice::init_smartpa_type() before
+# agm_init() populates the persist property, locking AHAL into AW88xx mode
+# against a FourSemi (FS1945) ADSP graph (-95) until reboot.
+# Mark ready in early-boot when already persisted (boots #2+); on clean boot #1,
+# restart vendor.audio-hal once via stop+start (avoiding b/159966243 onrestart
+# loop) as soon as agm_init() populates persist.vendor.audio.pa.smartpa_type.
+on early-boot && property:persist.vendor.audio.pa.smartpa_type=fs19xx
+    setprop vendor.audio.smartpa.ready 1
+
+on early-boot && property:persist.vendor.audio.pa.smartpa_type=sia91xx
+    setprop vendor.audio.smartpa.ready 1
+
+on early-boot && property:persist.vendor.audio.pa.smartpa_type=tfa98xx
+    setprop vendor.audio.smartpa.ready 1
+
+on early-boot && property:persist.vendor.audio.pa.smartpa_type=aw884xx
+    setprop vendor.audio.smartpa.ready 1
+
+on property:persist.vendor.audio.pa.smartpa_type=fs19xx && property:init.svc.vendor.audio-hal=running && property:vendor.audio.smartpa.ready=""
+    setprop vendor.audio.smartpa.ready 1
+    stop vendor.audio-hal
+    start vendor.audio-hal
+
+on property:persist.vendor.audio.pa.smartpa_type=sia91xx && property:init.svc.vendor.audio-hal=running && property:vendor.audio.smartpa.ready=""
+    setprop vendor.audio.smartpa.ready 1
+    stop vendor.audio-hal
+    start vendor.audio-hal
+
+on property:persist.vendor.audio.pa.smartpa_type=tfa98xx && property:init.svc.vendor.audio-hal=running && property:vendor.audio.smartpa.ready=""
+    setprop vendor.audio.smartpa.ready 1
+    stop vendor.audio-hal
+    start vendor.audio-hal
+
+on property:persist.vendor.audio.pa.smartpa_type=aw884xx && property:init.svc.vendor.audio-hal=running && property:vendor.audio.smartpa.ready=""
+    setprop vendor.audio.smartpa.ready 1
+    stop vendor.audio-hal
+    start vendor.audio-hal
