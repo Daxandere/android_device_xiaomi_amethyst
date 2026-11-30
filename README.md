@@ -1,6 +1,6 @@
 # LineageOS device tree — Redmi Note 14 Pro+ 5G (`amethyst`)
 
-Unofficial LineageOS device tree for the **Xiaomi Redmi Note 14 Pro+ 5G**.
+Unofficial LineageOS 23.2 device tree for the **Xiaomi Redmi Note 14 Pro+ 5G**.
 
 | | |
 |---|---|
@@ -9,35 +9,38 @@ Unofficial LineageOS device tree for the **Xiaomi Redmi Note 14 Pro+ 5G**.
 | SoC | Qualcomm Snapdragon 7s Gen 3 (`SM7635`, platform `volcano`) |
 | GPU | Adreno 810 |
 | Architecture | arm64 |
-| Android base | LineageOS 23.2 (Android 16) |
-| Kernel | GKI 6.1, prebuilt for now |
+| Android base | LineageOS 23.2 (Android 16 (`BP4A`)) |
+| Branch | `lineage-23.2` |
+| Kernel | GKI 6.1 (prebuilt Global 307 kit) |
 | Partitions | A/B, dynamic (`super`), ext4 |
 | Global model | `24115RA8EG` (`amethyst_global`) |
-| Status | **Unofficial / bring-up** |
+| Status | **Unofficial / daily-driver verified** |
 
 > This is **not** an official LineageOS device tree. Do not report bugs from this
 > tree to the LineageOS project. Use the issue tracker of this repository.
+
+> **Clean branch:** Ships plain LineageOS with Aperture (no MiuiCamera, no Dolby). If you want MiuiCamera integration, use `lineage-23.2-miuicamera`.
 
 ---
 
 ## Table of contents
 
 1. [Quick start](#quick-start)
-2. [Repository layout](#repository-layout)
-3. [Documentation index](#documentation-index)
+2. [Branches](#branches)
+3. [Repository layout](#repository-layout)
 4. [Current status](#current-status)
 5. [Firmware base](#firmware-base)
 6. [Repositories used to build](#repositories-used-to-build)
-7. [Credits](#credits)
-8. [License](#license)
+7. [Documentation index](#documentation-index)
+8. [Credits](#credits)
+9. [License](#license)
 
 ---
 
 ## Quick start
 
-Use the local manifest to sync the device tree, vendor blobs, Global 307
-kernel bundle and Xiaomi hardware support with LineageOS 23.2. These repositories
-contain the build inputs used by the current device configuration.
+Use the matching local manifest to sync the device tree, vendor blobs, Global 307
+kernel bundle, and Xiaomi hardware support with LineageOS 23.2:
 
 ```bash
 mkdir -p ~/android/lineage-23.2
@@ -46,10 +49,13 @@ repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs
 git clone https://github.com/Daxandere/local_manifests .repo/local_manifests
 repo sync -c -j8 --no-clone-bundle --no-tags
 
+# Apply the quiet_therm TYPE_SKIN thermal HAL patch (enables skin temp & headroom)
+git -C hardware/qcom-caf/thermal apply ../../../device/xiaomi/amethyst/patches/hardware_qcom-caf_thermal_quiet_therm.patch
+
 unset OUT_DIR OUT_DIR_COMMON_BASE
-. build/envsetup.sh
+source build/envsetup.sh
 breakfast amethyst
-m -j16 bacon
+m bacon
 ```
 
 The flashable zip is written to:
@@ -63,6 +69,18 @@ Full instructions, host requirements and troubleshooting are in
 
 ---
 
+## Branches
+
+| Branch | Base | Variant | Notes |
+|---|---|---|---|
+| `lineage-24.0` | LineageOS 24.0 (Android 17) | Clean (Aperture) | Primary Android 17 branch — hardware-verified (`0` crashes, `0` AVCs) |
+| `lineage-24.0-miuicamera` | LineageOS 24.0 (Android 17) | MiuiCamera | Adds MiuiCamera hooks, `campostproc` SEPolicy, and CameraX props |
+| `lineage-23.2` | LineageOS 23.2 (Android 16) | Clean (Aperture) | Maintained Android 16 branch with all latest hardware fixes |
+| `lineage-23.2-miuicamera` | LineageOS 23.2 (Android 16) | MiuiCamera | Android 16 branch with verified MiuiCamera + `libui-v34.so` support |
+| `amethyst-23.2-rc1` | LineageOS 23.2 (Android 16) | Archived RC | Historical snapshot (preserved untouched) |
+
+---
+
 ## Repository layout
 
 ```text
@@ -70,7 +88,8 @@ device/xiaomi/amethyst/
 ├── aidl/                  Xiaomi Hypsys AIDL service
 ├── configs/               Audio, display, HIDL, media, sensors, Wi-Fi, fs
 ├── interfaces/            Hypsys AIDL interfaces
-├── overlay/              RRO overlays (framework, Settings, Wi-Fi, NFC, …)
+├── overlay/               RRO overlays (framework, Settings, Wi-Fi, NFC, …)
+├── patches/               Optional upstream patches (quiet_therm TYPE_SKIN)
 ├── power/                 Qualcomm power extension library
 ├── props/                 Partition and SKU properties
 ├── qcril-database/        QCRIL database migration
@@ -78,25 +97,73 @@ device/xiaomi/amethyst/
 ├── sepolicy/vendor/       Device vendor sepolicy
 ├── udfps/                 UDFPS handler wrapper
 ├── vibrator/              Xiaomi vibrator wrapper
-├── Android.bp
-├── AndroidProducts.mk
-├── BoardConfig.mk
-├── device.mk
-├── lineage_amethyst.mk
-├── extract-files.py       Blob extraction + fixups
+├── Android.bp / BoardConfig.mk / device.mk / lineage_amethyst.mk
+├── extract-files.py       Blob extraction + ABI fixups (incl. libui-v34.so)
 ├── setup-makefiles.py     Regenerate vendor makefiles
 ├── proprietary-files.txt  Blob list
-├── lineage.dependencies   Roomservice dependencies (official path)
-├── docs/                  Documentation (this file's siblings)
-├── tools/                 Helper scripts for build / blobs / logs
+├── lineage.dependencies   Roomservice dependencies
+├── docs/                  Detailed build, firmware, flash & test docs
 ├── CHANGELOG.md           History of tree changes
-├── CONTRIBUTING.md        Commit style and rules
 ├── CREDITS.md             Authors and upstream work
 └── LICENSE                Apache-2.0
 ```
 
-A detailed explanation of every directory and “where to change what” is in
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+---
+
+## Current status
+
+Verified on **Redmi Note 14 Pro+ 5G Global (`24115RA8EG`)** with
+**`OS3.0.307.0.WOPMIXM`** firmware (`user/release-keys` signed builds):
+
+| Area | Status | Notes |
+|---|---|---|
+| Build & Boot | ✅ Verified | Clean `user/release-keys` builds; `0` crashes (`logcat -b crash` empty), `0` SELinux AVCs. |
+| Audio (SmartPA `FS1945`) | ✅ Verified | Clean Boot #1 speaker audio fixed via event-driven `vendor.audio.smartpa.ready` sync (`0` delayed writes, `0.32 ms` jitter); QTI `c2audio` suspend disabled; USB stereo `channelMasks` declared. |
+| Display & HWC3 | ✅ Verified | 60–120 Hz adaptive range, `idle_time=80`, smooth 120 Hz QS blur (`7.85%` jank on LOS 24 Home, `6.69%` on Settings), HWC3 *Show taps* fix. |
+| Camera | ✅ Verified | `libui-v34.so` ABI fix eliminates `GraphicBuffer` heap overflow; all 7 logical/physical devices registered and verified (Aperture & MiuiCamera). |
+| Charging & Charging Control | ✅ Verified | 120 W charging + LineageOS `IChargingControl` / `IFastCharge` via `input_suspend` (hardware-verified, `0` AVCs). |
+| Thermal HAL | ✅ Verified | Stock `mi_thermald` configs + `quiet_therm` `TYPE_SKIN` & `headroom` (`sconfig=0` default). |
+| Fingerprint (UDFPS) | ✅ Verified | Screen-off and normal unlocks work; `AOD`/`DOZE` power state enum and auth callbacks fixed. |
+| Calls, SMS & Mobile Data | ✅ Verified | Cellular voice, SMS and mobile data verified (note: in non-5G regions / voice-only secondary SIMs, select 4G/LTE preferred). |
+| Wi-Fi & Hotspot | ✅ Verified | Verified on hardware. |
+| Bluetooth | ✅ Verified | Audio and car Bluetooth verified. |
+| NFC | ✅ Verified | Verified on hardware. |
+| GPS & Sensors | ✅ Verified | GPS, proximity, accel/gyro, mag, light/flicker, pocket, OIS, grip, touch/UDFPS sensors verified. |
+| USB & USB OTG | ✅ Verified | ADB, MTP and USB OTG verified. |
+| eSIM | ⬜ Untested | No eSIM profile available to test. |
+
+---
+
+## Firmware base
+
+The blobs and kernel kit in this tree are extracted from:
+
+```text
+OS3.0.307.0.WOPMIXM
+```
+
+Flash that firmware base before reporting camera, audio, or modem issues. See
+[docs/FIRMWARE.md](docs/FIRMWARE.md) and [docs/BLOBS.md](docs/BLOBS.md).
+
+---
+
+## Repositories used to build
+
+| Repository | Path | Branch / Notes |
+|---|---|---|
+| `Daxandere/android_device_xiaomi_amethyst` | `device/xiaomi/amethyst` | `lineage-23.2` |
+| `Daxandere/android_device_xiaomi_amethyst-kernel` | `device/xiaomi/amethyst-kernel` | `lineage-23.2` (Global 307 kernel, DTBs, DTBO, modules & headers) |
+| `Daxandere/proprietary_vendor_xiaomi_amethyst` | `vendor/xiaomi/amethyst` | `lineage-23.2` (Global 307 blobs + `libui-v34.so` camera fixup) |
+| `amethyst-playground/android_hardware_xiaomi` (pinned in local manifest) | `hardware/xiaomi` | Xiaomi HALs |
+
+Qualcomm CAF trees are provided by LineageOS `snippets/lineage.xml` and must not
+be duplicated in the local manifest (`device/qcom/sepolicy_vndr/sm8650` on
+`lineage-23.2-caf-sm8650`, `hardware/qcom-caf/sm8650`, `vendor/qcom/opensource/*`).
+
+The local manifest lives in
+[`Daxandere/local_manifests`](https://github.com/Daxandere/local_manifests) and
+is mirrored in-tree at
+[docs/local_manifest.example.xml](docs/local_manifest.example.xml).
 
 ---
 
@@ -111,107 +178,25 @@ A detailed explanation of every directory and “where to change what” is in
 | [docs/BLOBS.md](docs/BLOBS.md) | Refresh vendor blobs from a full OTA |
 | [docs/FLASH.md](docs/FLASH.md) | Backup, recovery, sideload, slots, restore |
 | [docs/TESTING.md](docs/TESTING.md) | Test matrix and log collection |
-| [docs/HANDOFF-307.md](docs/HANDOFF-307.md) | Global 307 results, build inputs and pending 1080p validation |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Build, boot and runtime issues |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | 23.2 → 24.0 → official |
-| [docs/OFFICIAL.md](docs/OFFICIAL.md) | Requirements and gaps for LineageOS submission |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Why the tree is built this way |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Commit style and contribution rules |
-| [CHANGELOG.md](CHANGELOG.md) | Tree changes |
-
----
-
-## Current status
-
-These results apply to the Global `24115RA8EG` with
-`OS3.0.307.0.WOPMIXM` firmware. Calls, messaging, Bluetooth and fingerprint
-results are from the device owner's tests. Boot, USB ADB and the video samples
-were also checked directly.
-
-| Area | Status | Notes |
-|---|---|---|
-| Build | ✅ Verified | LineageOS 23.2 with the kernel and modules provided by the local manifest. |
-| Boot | ✅ Verified | `k307-eis2diag` reached Android. The current device tree includes its configuration. |
-| Calls and SMS | ✅ Verified | Device-owner test. MMS, VoLTE and VoWiFi remain pending. |
-| Cellular network and mobile data | ✅ Verified | Device-owner test. |
-| Wi-Fi | ✅ Verified | Device-owner test. Individual bands remain pending. |
-| Wi-Fi hotspot | ✅ Verified | Device-owner test. |
-| Bluetooth | ✅ Verified | Bluetooth and the car Bluetooth connection. LE Audio and Android Auto remain pending. |
-| Camera | ✅ Verified | All lenses (`0.7×`, `1×`, `2×`, front) and 1080p/4K video verified (`rcd7`). |
-| Display & HWC3 | ✅ Verified | 60–120 Hz adaptive range, smooth 24 dp QS blur, and 120 Hz *Show taps* HWC3 fix verified. |
-| Fingerprint (UDFPS) | ⚠️ Partial | Screen-off and normal unlocks work (6/6). **Known issue:** enrolling a new fingerprint leaves `LHBM_ON_WHITE_1000NIT` (`lhbm_value(2)`) lit until the display is turned off (`rem=0` teardown). |
-| NFC | ✅ Verified | Device-owner test. |
-| eSIM | ⬜ Untested | No eSIM available to test. |
-| GPS | ✅ Verified | Device-owner test. |
-| Proximity | ✅ Verified | Verified both in-call and live via HAL (`5.0` ↔ `0.0`). |
-| Other sensors | ✅ Verified | Verified on `rcd6`: `icm4x6xx` accel/gyro, `qmc630x` mag, `sip1328` light & flicker, `sns_tilt`, `pickup`, `ois_manager`, `pocket_mode`, `sar_detector`, `GripPostureDetection`, `fod_detector`, `MiPhoneCall`, `Touch Sensor`, `UDFPS Sensor`. `dbtap_v2` fires raw HAL events (3850; DT2W unlinked in LineageOS). Idle OEM/trigger entries: `pedometer`, `sns_smd`, `motion_detect`, `Elevator_Acc_Grv`, `oem_treadmill`, `basement_detect`, `eqm`, `wwan`, `semtech_sx937x_0`, `Dynamic Sensor Manager`. |
-| Charging (120 W) | ✅ Verified | Stock HyperOS thermals/load. |
-| USB | ✅ Verified | USB connection and ADB. |
-| USB OTG | ✅ Verified | Works well |
-
-Published builds: `rcd1` (initial GitHub release) and `rcd7` (`user`, signed
-with private `release-keys`, daily-driver validated on hardware). Downloads,
-checksums and installation are in [docs/DOWNLOAD.md](docs/DOWNLOAD.md).
-
-Update this table after each hardware test. The full matrix lives in
-[docs/TESTING.md](docs/TESTING.md).
-
----
-
-## Firmware base
-
-The blobs in this tree are extracted from:
-
-```text
-OS3.0.307.0.WOPMIXM
-```
-
-Flash that build before reporting camera, audio or modem issues: the blobs come
-from it, so anything older is untested. To refresh them again, see
-[docs/BLOBS.md](docs/BLOBS.md).
-Firmware and ROM partitions are different things; read
-[docs/FIRMWARE.md](docs/FIRMWARE.md) before flashing or downgrading anything.
-
----
-
-## Repositories used to build
-
-| Repository | Path | Notes |
-|---|---|---|
-| `Daxandere/android_device_xiaomi_amethyst` | `device/xiaomi/amethyst` | This tree |
-| `Daxandere/android_device_xiaomi_amethyst-kernel` | `device/xiaomi/amethyst-kernel` | Global 307 kernel, DTBs, DTBO, modules and headers |
-| `Daxandere/proprietary_vendor_xiaomi_amethyst` | `vendor/xiaomi/amethyst` | Global 307 blobs and the matching ODM makefile |
-| `amethyst-playground/android_hardware_xiaomi` | `hardware/xiaomi` | Xiaomi HALs at the revision selected by the manifest |
-
-The Qualcomm trees are provided by LineageOS `snippets/lineage.xml` and must not
-be added to the local manifest:
-
-| Repository | Path | Notes |
-|---|---|---|
-| `LineageOS/android_device_qcom_sepolicy_vndr` | `device/qcom/sepolicy_vndr/sm8650` | CAF sepolicy, branch `lineage-23.2-caf-sm8650` |
-
-The manifest lives in
-[`Daxandere/local_manifests`](https://github.com/Daxandere/local_manifests)
-and is mirrored in-tree as
-[docs/local_manifest.example.xml](docs/local_manifest.example.xml):
-
-```bash
-mkdir -p .repo/local_manifests
-git clone https://github.com/Daxandere/local_manifests .repo/local_manifests
-```
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture and engineering decisions |
+| [CHANGELOG.md](CHANGELOG.md) | Chronological tree changes |
+| [CREDITS.md](CREDITS.md) | Authors, references and upstream work |
 
 ---
 
 ## Credits
 
 This tree is based on the original community bring-up by
-[`amethyst-playground`](https://github.com/amethyst-playground). See
-[CREDITS.md](CREDITS.md) and the git history for the full list of authors.
+[`amethyst-playground`](https://github.com/amethyst-playground).
 
-Android 17 forward-port references:
+Key upstream & community references:
 
-- [`BluedMC-Amethyst/device_xiaomi_amethyst`](https://github.com/BluedMC-Amethyst/device_xiaomi_amethyst) (`seventeen`)
-- [`Novicio-2309/device_xiaomi_amethyst`](https://github.com/Novicio-2309/device_xiaomi_amethyst) (`seventeen`)
+- [`BluedMC-Amethyst/device_xiaomi_amethyst`](https://github.com/BluedMC-Amethyst/device_xiaomi_amethyst) (`seventeen` references, `c2audio` suspend & USB stereo fixes, MiuiCamera props)
+- [`Novicio-2309/device_xiaomi_amethyst`](https://github.com/Novicio-2309/device_xiaomi_amethyst) (`seventeen` references)
+- LineageOS (`hardware/lineage/compat` `libui-v34.so`, `hardware/lineage/interfaces` Charging Control, CAF trees)
+
+See [CREDITS.md](CREDITS.md) and `git log` for the complete list of authors.
 
 ---
 

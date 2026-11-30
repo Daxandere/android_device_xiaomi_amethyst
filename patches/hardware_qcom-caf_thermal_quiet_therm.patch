@@ -1,0 +1,25 @@
+diff --git a/thermalConfig.cpp b/thermalConfig.cpp
+index ecf547c..f2fbcf5 100644
+--- a/thermalConfig.cpp
++++ b/thermalConfig.cpp
+@@ -3253,6 +3253,20 @@ namespace thermal {
+ 			},
+ 			true,
+ 		},
++		{
++			TemperatureType::SKIN,
++			{ "quiet_therm" },
++			"skin",
++			{
++			[LIGHT] = 40000,
++			[MODERATE] = 48000,
++			[SEVERE] = 60000,
++			[CRITICAL] = 65000,
++			[EMERGENCY] = 70000,
++			[SHUTDOWN] = 95000,
++			},
++			true,
++		},
+ 	};
+ 
+ 	std::vector<std::string> cpu_sensors_anorak =

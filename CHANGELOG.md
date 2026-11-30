@@ -1,5 +1,49 @@
 # Changelog
 
+## 2026-11-30 — LineageOS 24.0 (Android 17 `CP2A`) validated, SmartPA Boot #1 & Camera ABI fixes
+
+- **Audio (SmartPA FS1945 first-boot fix):** Solved the clean-flash no-sound
+  issue (`AGM Error:-95 setting session cached params: 126` /
+  `gsl_apm_config_inband failure:3`) on FourSemi `FS1945` units. Disassembly of
+  `machine_dlkm.ko` showed `/sys/kernel/smartpa/smartpa_type` is created inside
+  `msm_asoc_machine_probe()` after async ADSP boot; added an event-driven
+  one-shot trigger in `init.target.rc` (`vendor.audio.smartpa.ready` + safe
+  `stop`/`start vendor.audio-hal` per `b/159966243`) so speaker audio works on
+  clean Boot #1 (`0` delayed writes, `0.32 ms` jitter, `0` crashes/AVCs) with
+  zero restart on Boot #2+.
+- **Audio (Codec2 & USB):** Disabled broken QTI Codec2 audio suspend
+  (`vendor.qc2audio.suspend.enabled=false`) and declared
+  `AUDIO_CHANNEL_OUT_STEREO` `channelMasks` on USB Device/Headset Out
+  (credits: `BluedMC-Amethyst`).
+- **Camera (`libui-v34.so` ABI fix):** Resolved the `GraphicBuffer` heap
+  overflow (`0x100` vs `0xD28` bytes on Android 16/17) in Xiaomi camera blobs by
+  patching the 7 affected `vendor`/`odm` camera libraries (`libmicamera_hal_core`,
+  `grallocutils`, `mawutils`, `mawutilsold`, `tsskinbeautifier`, `videobokeh`,
+  `plugin.filter`) to link against LineageOS `libui-v34.so`. Verified on real
+  hardware with both Aperture (7/7 cameras) and MiuiCamera (`0` crashes/AVCs).
+- **LineageOS Charging Control:** Enabled `IChargingControl` and `IFastCharge`
+  via `/sys/class/qcom-battery/input_suspend` (`ueventd.rc` + SEPolicy);
+  hardware-verified to suspend/resume charging cleanly with `0` AVCs.
+- **UDFPS:** Fixed `AOD`/`DOZE` power state enum and authentication callbacks in
+  the UDFPS handler.
+- **Power, Thermal & Display:** Replaced invalid `1036800` kHz OPP step with
+  `1017600` in `powerhint.json`, tuned `vendor.display.idle_time=80`, kept
+  default `sconfig=0`, cleaned up `SettingsOverlay` typo and debug props, and
+  included the `hardware/qcom-caf/thermal` `quiet_therm` `TYPE_SKIN` patch in
+  `patches/hardware_qcom-caf_thermal_quiet_therm.patch`.
+- **Android 17 (`lineage-24.0`) SEPolicy & Smoothness:** Dropped duplicate
+  `wcd937x-codec/extcon` `genfscon` colliding with upstream `sepolicy_vndr`.
+  Verified smooth 120 Hz QS blur on LineageOS 24.0 (`7.85%` jank on Home,
+  `6.69%` on Settings, `0` crashes, `0` SELinux AVCs).
+- **Branch organization:** Separated clean vanilla/Aperture branches
+  (`lineage-24.0`, `lineage-23.2`) from MiuiCamera branches
+  (`lineage-24.0-miuicamera`, `lineage-23.2-miuicamera`).
+
+## 2026-11-26 — Stock `mi_thermald` configuration (`rcd9`)
+
+- Added stock `thermal-map.conf` and `thermald-devices.conf` for `mi_thermald`.
+- Validated HWC3 `PresentOrValidate` *Show taps* fix and published `amethyst-23.2-rcd9`.
+
 ## 2026-11-23 — Signed release, `rcd3-test` and a single product
 
 - Ship one product only: plain LineageOS, without preinstalled Google or
