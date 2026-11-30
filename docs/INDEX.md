@@ -16,8 +16,8 @@ from scratch.
 | 9 | [OFFICIAL.md](OFFICIAL.md) | You want to submit the device to LineageOS. |
 | 10 | [DECISIONS.md](DECISIONS.md) | You want to know why something is done this way. |
 | 11 | [BRANCHES.md](BRANCHES.md) | You are resuming an experiment or checking what is still pending. |
-| 12 | [DOWNLOAD.md](DOWNLOAD.md) | You want the published ZIPs, their checksums or how to flash them. |
-| 13 | [releases/rcd1.md](releases/rcd1.md) | You want the release notes of the published RC, or the base for the next one. |
+| 12 | [DOWNLOAD.md](DOWNLOAD.md) | You want the published ZIPs, their checksums or how to flash them. **Start here for downloads.** |
+| 13 | [releases/rcd1.md](releases/rcd1.md) | Historical release notes of the first RC only. Superseded: the published builds are the single `amethyst-24.0-20261130` release, see [DOWNLOAD.md](DOWNLOAD.md). |
 | 14 | [SIGNING.md](SIGNING.md) | You are building a release ZIP and need your own keys, or you are moving a phone to them. |
 
 ## Conventions
