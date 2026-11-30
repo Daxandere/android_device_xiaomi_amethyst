@@ -459,3 +459,6 @@ $(call inherit-product, vendor/xiaomi/amethyst/amethyst-vendor.mk)
 # Camera GraphicBuffer ABI v34 compat
 PRODUCT_PACKAGES += \
     libui-v34
+
+# Optional MiuiCamera
+$(call inherit-product-if-exists, device/xiaomi/amethyst-miuicamera/device.mk)

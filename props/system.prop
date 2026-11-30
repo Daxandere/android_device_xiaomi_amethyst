@@ -24,3 +24,6 @@ ro.radio.device_type=1
 ro.telephony.default_network=33,33
 ro.vendor.use_data_netmgrd=true
 telephony.lteOnCdmaDevice=1
+
+# Device (MiuiCamera)
+ro.product.mod_device=amethyst_global

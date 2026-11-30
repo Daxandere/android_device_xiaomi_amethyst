@@ -77,6 +77,9 @@ ro.bluetooth.a2dp_offload.supported=true
 camera.disable_zsl_mode=true
 ro.camera.enableCamera1MaxZsl=1
 ro.camerax.extensions.enabled=true
+ro.hardware.camera=xiaomi
+persist.vendor.camera.logLevel=0
+persist.vendor.camera.sensor=0
 
 # DPM
 persist.vendor.dpm.vndr.feature=1
