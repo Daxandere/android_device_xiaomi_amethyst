@@ -570,6 +570,7 @@ if [ -r /sys/kernel/smartpa/smartpa_type ]; then
     smartpa_type=`cat /sys/kernel/smartpa/smartpa_type 2> /dev/null`
     case "$smartpa_type" in
         aw882xx|fs19xx|sia91xx|tfa98xx|aw884xx)
+            setprop vendor.audio.smartpa.ready 1
             setprop persist.vendor.audio.pa.smartpa_type "$smartpa_type"
             ;;
     esac
