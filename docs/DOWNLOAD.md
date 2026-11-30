@@ -1,141 +1,107 @@
 # Descarga e instalación
 
-Un único ZIP por build, sin variantes: LineageOS limpio, sin servicios de Google
-preinstalados. La publicación principal es la release
-[`amethyst-23.2-rcd1`](https://github.com/Daxandere/android_device_xiaomi_amethyst/releases/tag/amethyst-23.2-rcd1)
-en GitHub, con las notas del build y los dos archivos que caben bajo el límite
-de 2 GiB por asset. El servidor de builds queda como espejo.
+Todas las builds vigentes viven en una **única release** de GitHub:
 
-Hay varios cortes publicados sobre un único producto limpio (vanilla): `rcd1`
-(el primer RC subido como asset en GitHub), `rcd2` (primera build `user` con
-claves propias) y **`rcd7`** (última build `user` firmada con `release-keys`
-propias, con fluidez de QS a 120 Hz, Bluetooth, recovery F2FS y cámara 1080p/`0.7×`
-corregidos). Ninguno lleva variantes ni servicios preinstalados.
+**[[`amethyst-24.0-20261130`](https://github.com/Daxandere/android_device_xiaomi_amethyst/releases/tag/amethyst-24.0-20261130)]** —
+LineageOS **24.0 (Android 17)** y LineageOS **23.2 (Android 16)**, compiladas en
+modo `user` y firmadas con las claves `release-keys` del proyecto.
 
-## RC1 (`rcd1`)
+Las publicaciones antiguas (`rcd1`, `rcd9`) se retiraron para no duplicar
+descargas y no dejar builds obsoletas en circulación. `releases/rcd1.md` se
+conserva solo como referencia histórica del primer RC.
 
-| ZIP | Tamaño | SHA-256 |
-|---|---|---|
-| [GitHub](https://github.com/Daxandere/android_device_xiaomi_amethyst/releases/download/amethyst-23.2-rcd1/lineage-23.2-20261123-UNOFFICIAL-rcd1-amethyst.zip) · [espejo](https://ferrari.serverhive.in/daxandere/rc1/lineage-23.2-20261123-UNOFFICIAL-rcd1-amethyst.zip) | 2 083 623 970 B | `676c8c068716ccc0daa9489778533273cd31b9b4c76534ef0cad9210231016b7` |
+---
 
-MindTheGapps para Android 16 arm64 (opcional, se flashea después del ROM) es el
-segundo asset de esa release:
-[`MindTheGapps-16.0.0-arm64-20261023_034858.zip`](https://github.com/Daxandere/android_device_xiaomi_amethyst/releases/download/amethyst-23.2-rcd1/MindTheGapps-16.0.0-arm64-20261023_034858.zip),
-523 923 293 B, SHA-256
-`6929593937cd85541228e4e5db9cbb5455338bf33c75eabf610de632ac155810`.
+## Elige una versión
 
-Cada carpeta publica además un `SHA256SUMS.txt` con esos valores.
+Cada versión es autosuficiente: su ZIP, su recovery y (opcional) sus Google
+Apps. **No mezcles** recovery ni GApps entre versiones.
+
+| Versión | ZIP | Recovery | GApps (opcional) |
+|---|---|---|---|
+| **24.0** · Android 17 `CP2A` | `lineage-24.0-20261130-UNOFFICIAL-Nightly-amethyst.zip` | `Recovery-24.0.img` | `MindTheGapps-17.0.0-arm64-20261127_104311.zip` |
+| **23.2** · Android 16 `BP2A` | `lineage-23.2-20261130-UNOFFICIAL-Nightly-amethyst.zip` | `Recovery-23.2.img` | `MindTheGapps-16.0.0-arm64-20261023_034858.zip` |
+
+### LineageOS 24.0 · Android 17
+
+Árbol [`dda1880`](https://github.com/Daxandere/android_device_xiaomi_amethyst/commit/dda1880cb0625230980c43ead7f64ed049058c42) (rama `lineage-24.0`).
+
+| Archivo | Tamaño | SHA-256 |
+|---|---:|---|
+| [`lineage-24.0-20261130-UNOFFICIAL-Nightly-amethyst.zip`](https://github.com/Daxandere/android_device_xiaomi_amethyst/releases/download/amethyst-24.0-20261130/lineage-24.0-20261130-UNOFFICIAL-Nightly-amethyst.zip) | 2 114 275 711 B | `4400969b9e7ab48dac012af6737f2003b2a237e79b8786489ab4fb682885194f` |
+| [`Recovery-24.0.img`](https://github.com/Daxandere/android_device_xiaomi_amethyst/releases/download/amethyst-24.0-20261130/Recovery-24.0.img) | 104 857 600 B | `ebdc3b826b4ce2ee0feae80f36e774039d6e74e78766e39d9bb577ab56f0dfa4` |
+| [`MindTheGapps-17.0.0-arm64-20261127_104311.zip`](https://github.com/Daxandere/android_device_xiaomi_amethyst/releases/download/amethyst-24.0-20261130/MindTheGapps-17.0.0-arm64-20261127_104311.zip) | 544 284 491 B | `3e4cbb79d9b5caf74ebbbfaacf2097a59c48ad9432eaeff4c879842fda3bbd75` |
+
+### LineageOS 23.2 · Android 16
+
+Árbol `dd905c8` · incremental `1796014394` · parche de seguridad `2026-11-01`.
+
+| Archivo | Tamaño | SHA-256 |
+|---|---:|---|
+| [`lineage-23.2-20261130-UNOFFICIAL-Nightly-amethyst.zip`](https://github.com/Daxandere/android_device_xiaomi_amethyst/releases/download/amethyst-24.0-20261130/lineage-23.2-20261130-UNOFFICIAL-Nightly-amethyst.zip) | 2 077 180 311 B | `da4f6d87f5304a96cf52041713f05a7faa3992e3b40d16f6a5cd95ef539a3afe` |
+| [`Recovery-23.2.img`](https://github.com/Daxandere/android_device_xiaomi_amethyst/releases/download/amethyst-24.0-20261130/Recovery-23.2.img) | 104 857 600 B | `3a995fa1328944a03c0455878651e50c5b8a94bb616c6dd7d1839f612e3473b5` |
+| [`MindTheGapps-16.0.0-arm64-20261023_034858.zip`](https://github.com/Daxandere/android_device_xiaomi_amethyst/releases/download/amethyst-24.0-20261130/MindTheGapps-16.0.0-arm64-20261023_034858.zip) | 523 923 293 B | `6929593937cd85541228e4e5db9cbb5455338bf33c75eabf610de632ac155810` |
+
+### Sumas de verificación
+
+[`SHA256SUMS.txt`](https://github.com/Daxandere/android_device_xiaomi_amethyst/releases/download/amethyst-24.0-20261130/SHA256SUMS.txt)
+recoge las seis sumas anteriores, listo para `sha256sum -c`.
+
+---
 
 ## Requisitos
 
-- HyperOS Global `OS3.0.307.0.WOPMIXM` (HyperOS 3.0, Android 16) o posterior de
-  la misma región, instalado antes de flashear. Comprobalo con
-  `adb shell getprop ro.build.version.incremental`, que tiene que devolver
-  `OS3.0.307.0.WOPMIXM`, o en *Ajustes → Acerca del teléfono → versión de
-  HyperOS*. Regiones y versiones admitidas: [FIRMWARE.md](FIRMWARE.md).
-- Bootloader desbloqueado y recovery de LineageOS para `amethyst`.
+- HyperOS Global **`OS3.0.307.0.WOPMIXM`** (HyperOS 3.0) o posterior de la misma
+  región, instalado antes de flashear. Comprueba con
+  `adb shell getprop ro.build.version.incremental` o en *Ajustes → Acerca del
+  teléfono → versión de HyperOS*. Reglas por región y anti-rollback:
+  [FIRMWARE.md](FIRMWARE.md).
+- Bootloader desbloqueado.
 
 ## Instalar
 
-El teléfono es A/B y el ZIP es un OTA completo: se instala con *sideload* desde
+El teléfono es A/B y el ZIP es un OTA completo: se aplica con *sideload* desde
 el recovery de Lineage, no con `fastboot flash`.
 
 ```bash
-adb reboot sideload
-adb sideload lineage-23.2-20261123-UNOFFICIAL-rcd1-amethyst.zip
+# 1. Recovery de la versión elegida, en el slot activo
+fastboot flash recovery_a Recovery-24.0.img    # o Recovery-23.2.img
+fastboot reboot recovery
+
+# 2. En el recovery: Factory reset -> Format data, y Apply update -> Apply from ADB
+
+# 3. El build
+adb sideload lineage-24.0-20261130-UNOFFICIAL-Nightly-amethyst.zip
+
+# 4. (Opcional) Google Apps del Android que corresponda, tras reiniciar al recovery
+adb sideload MindTheGapps-17.0.0-arm64-20261127_104311.zip
 ```
 
-Al terminar, el recovery deja el slot inactivo con el build nuevo y lo marca
-para el siguiente arranque.
+Al terminar, el recovery deja el slot inactivo con el build nuevo y lo marca para
+el siguiente arranque.
 
 ### Cuándo borrar datos
 
-No hace falta si vienes de un build de esta misma rama; conviene si vienes de
-otra ROM o quieres el estado de fábrica.
+Al **cambiar entre 24.0 y 23.2**, o si vienes de HyperOS u otra ROM, hace falta
+una instalación limpia (`Format data`). Entre builds de la misma rama firmadas
+con estas claves no es necesario.
 
 Con el teléfono en el bootloader:
 
 ```bash
-fastboot -w                                   # borra userdata y metadata
+fastboot -w
 fastboot reboot
 ```
-
-## Qué está verificado
-
-Probado en el teléfono (Redmi Note 14 Pro+ 5G Global, `amethyst`) el 23 de
-noviembre de 2026:
-
-| Build | Incremental | Probado |
-|---|---|---|
-| `rcd1` | `1795395067` | arranque, cámara base, pantalla, batería (`test-keys`) |
-| `rcd2` | `1795442392` | instalación limpia por *sideload* con `release-keys` propias |
-| `rcd7` | `1795533763` | uso diario completo (`user` + `release-keys`): QS blur a 120 Hz, Bluetooth + coche, recovery limpio, `0.7×` capado a 1080p y croma 1080p 24/30/60 fps corregido |
-
-## Build actual recomendada (`rcd7`, firmada con `release-keys`)
-
-Compilada el 24 de noviembre de 2026 como `user` con las claves privadas del árbol (`releasekey`, `ro.build.tags=release-keys`). Se instala directamente por *sideload* sin borrar datos sobre cualquier build previa firmada con estas mismas claves (`rcd2`, `rcd5`, `rcd6`).
-
-| Artefacto | Tamaño | SHA-256 |
-|---|---|---|
-| [`lineage-23.2-20261124-UNOFFICIAL-rcd7-amethyst.zip`](https://ferrari.serverhive.in/daxandere/rcd7/lineage-23.2-20261124-UNOFFICIAL-rcd7-amethyst.zip) | 2 076 254 035 B | `82495f2f4db92be53d980483726ab97b5591b5a87c1322bdfdc4a2ca6cb81748` |
-| [`recovery.img`](https://ferrari.serverhive.in/daxandere/rcd7/recovery.img) | 104 857 600 B | `0e143ecefc7f8dabbb2f72f55403f8a72da860cff3a87272930967302b2ba786` |
 
 ## Verificar la descarga
 
 ```bash
-sha256sum lineage-23.2-20261123-UNOFFICIAL-rcd1-amethyst.zip
-# 676c8c068716ccc0daa9489778533273cd31b9b4c76534ef0cad9210231016b7
+sha256sum -c SHA256SUMS.txt
 ```
 
-## Builds firmados (`rcd2`)
+## Espejo
 
-Compilados el 23 de noviembre de 2026 desde `d64de35` con las claves propias
-del árbol (`releasekey` con huella SHA-256
-`73:25:A3:54:F9:BF:6E:63:D6:25:D6:DA:AD:EA:EF:2E:33:43:1C:4D:28:42:EE:0F:B3:D6:12:00:01:61:1C:4E`)
-y `ro.build.tags=release-keys`, así que Ajustes ya no marca el ROM como firmado
-con claves públicas. El procedimiento y la migración están en
-[SIGNING.md](SIGNING.md).
-
-| ZIP | Tamaño | SHA-256 | Variante de build |
-|---|---|---|---|
-| [`lineage-23.2-20261123-UNOFFICIAL-rcd2-amethyst.zip`](https://ferrari.serverhive.in/daxandere/rcd2/lineage-23.2-20261123-UNOFFICIAL-rcd2-amethyst.zip) | 2 076 253 458 B | `cf1ce5567f7edb7437bb4350caf2b8b33fd0f8b49af5771210c0028fb0c29e00` | `user` |
-
-Recovery, extraído de su propio `payload.bin`:
-
-| Recovery | Tamaño | SHA-256 |
-|---|---|---|
-| [`recovery-rcd2.img`](https://ferrari.serverhive.in/daxandere/rcd2/recovery-rcd2.img) | 104 857 600 B | `70b350323435f1f627f81708d1eb631e8f3048083ce0719fd46d2d6f709ccb8a` |
-
-La carpeta publica su `SHA256SUMS.txt`. El build es `user` y no expone root.
-
-Cambiar de las claves de prueba a las propias cambia el certificado de
-plataforma: para pasar de `rcd1` a `rcd2` hay que flashear el recovery nuevo y
-borrar datos, como describe [SIGNING.md](SIGNING.md#4-moving-an-installed-phone-to-the-new-keys).
-
-El `rcd2` vanilla es el build que corre ahora en el teléfono (incremental
-`1795442392`), instalado en limpio por *sideload* el 23 de noviembre de 2026.
-
-## Build de prueba (`rcd3-test`)
-
-Compilado el 23 de noviembre de 2026 desde el árbol actual, como `userdebug` y
-con las mismas claves propias, para comprobar que las mejoras siguen intactas
-tras la limpieza de producto y documentación. Es `userdebug` a propósito:
-permite `adb root`, que es lo que necesitan los diagnósticos de cámara. Las
-builds de lanzamiento se compilan en `user`.
-
-| ZIP | Tamaño | SHA-256 |
-|---|---|---|
-| [`lineage-23.2-20261123-UNOFFICIAL-rcd3-test-amethyst.zip`](https://ferrari.serverhive.in/daxandere/rcd3-test/lineage-23.2-20261123-UNOFFICIAL-rcd3-test-amethyst.zip) | 2 083 630 861 B | `c32831024080698ebab280962fbb9fe0ecdb7ad61b143ab78dddd818b152f948` |
-
-Recovery, extraído de su propio `payload.bin`:
-
-| Recovery | Tamaño | SHA-256 |
-|---|---|---|
-| `recovery.img` | 104 857 600 B | `4c0309c8de5fde422ce66831c358ec8c7e596c5c1a7e0bbe6d50cc734a5bf6b7` |
-
-Incremental `1795459283`, `ro.build.type=userdebug` y `ro.build.tags=release-keys`.
-No es una release: valida el árbol de trabajo. Al compartir claves con `rcd2` se
-instala encima por *sideload* sin borrar datos. Cuando se confirme en el
-teléfono, el siguiente RC sale en `user` con estas mismas claves, así que
-tampoco exigirá borrar datos. Los detalles de la compilación y lo verificado en
-el paquete están en [HANDOFF-307.md](HANDOFF-307.md).
+Los mismos archivos de estas dos builds están publicados como espejo en
+`https://ferrari.serverhive.in/daxandere/los24-clean-rc3/` y
+`https://ferrari.serverhive.in/daxandere/los232-clean/`. Las carpetas de builds
+anteriores se eliminaron: la fuente de verdad es la release de GitHub.
