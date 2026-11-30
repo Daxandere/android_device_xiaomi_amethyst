@@ -20,7 +20,7 @@ Apps. **No mezcles** recovery ni GApps entre versiones.
 | Versión | ZIP | Recovery | GApps (opcional) |
 |---|---|---|---|
 | **24.0** · Android 17 `CP2A` | `lineage-24.0-20261130-UNOFFICIAL-Nightly-amethyst.zip` | `Recovery-24.0.img` | `MindTheGapps-17.0.0-arm64-20261127_104311.zip` |
-| **23.2** · Android 16 `BP2A` | `lineage-23.2-20261130-UNOFFICIAL-Nightly-amethyst.zip` | `Recovery-23.2.img` | `MindTheGapps-16.0.0-arm64-20261023_034858.zip` |
+| **23.2** · Android 16 `BP4A` | `lineage-23.2-20261130-UNOFFICIAL-Nightly-amethyst.zip` | `Recovery-23.2.img` | `MindTheGapps-16.0.0-arm64-20261023_034858.zip` |
 
 ### LineageOS 24.0 · Android 17
 
@@ -98,10 +98,3 @@ fastboot reboot
 ```bash
 sha256sum -c SHA256SUMS.txt
 ```
-
-## Espejo
-
-Los mismos archivos de estas dos builds están publicados como espejo en
-`https://ferrari.serverhive.in/daxandere/los24-clean-rc3/` y
-`https://ferrari.serverhive.in/daxandere/los232-clean/`. Las carpetas de builds
-anteriores se eliminaron: la fuente de verdad es la release de GitHub.
