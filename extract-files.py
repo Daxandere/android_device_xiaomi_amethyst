@@ -288,11 +288,20 @@ blob_fixups: blob_fixups_user_type = {
         .add_needed('libprocessgroup_shim.so'),
 
     'vendor/lib64/libmicamera_hal_core.so': blob_fixup()
-        .add_needed('libui_shim.so')
+        .replace_needed('libui.so', 'libui-v34.so')
         .replace_needed(
             'libtinyxml2.so',
             'libtinyxml2-v34.so'
     ),
+    (
+        'vendor/lib64/libcom.xiaomi.grallocutils.so',
+        'vendor/lib64/libcom.xiaomi.mawutils.so',
+        'vendor/lib64/libcom.xiaomi.mawutilsold.so',
+        'odm/lib64/camera/components/com.mi.node.tsskinbeautifier.so',
+        'odm/lib64/camera/components/com.jigan.node.videobokeh.so',
+        'odm/lib64/camera/plugins/com.xiaomi.plugin.filter.so',
+    ): blob_fixup()
+        .replace_needed('libui.so', 'libui-v34.so'),
 
     'vendor/lib64/libqcodec2_core.so': blob_fixup()
         .add_needed('libcodec2_shim.so')

@@ -455,3 +455,7 @@ PRODUCT_COPY_FILES += \
 
 # Inherit the proprietary files
 $(call inherit-product, vendor/xiaomi/amethyst/amethyst-vendor.mk)
+
+# Camera GraphicBuffer ABI v34 compat
+PRODUCT_PACKAGES += \
+    libui-v34
