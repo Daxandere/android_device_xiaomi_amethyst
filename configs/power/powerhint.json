@@ -51,7 +51,7 @@
             "Values": [
                 "0",
                 "2",
-                "4",
+                "3",
                 "8"
             ],
             "DefaultIndex": 3,
@@ -109,7 +109,7 @@
         {
             "PowerHint": "INTERACTION",
             "Node": "kgslMinPwrlevel",
-            "Value": "4",
+            "Value": "3",
             "Duration": 120
         },
         {
