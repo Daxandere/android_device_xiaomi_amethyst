@@ -51,9 +51,10 @@
             "Values": [
                 "0",
                 "2",
+                "3",
                 "8"
             ],
-            "DefaultIndex": 2,
+            "DefaultIndex": 3,
             "ResetOnInit": true
         },
         {
@@ -103,6 +104,12 @@
             "PowerHint": "INTERACTION",
             "Node": "msmPerfCpuMinFreq",
             "Value": "0:1344000 1:1344000 2:1344000 3:1344000 4:1401600 5:1401600 6:1401600 7:1459200",
+            "Duration": 120
+        },
+        {
+            "PowerHint": "INTERACTION",
+            "Node": "kgslMinPwrlevel",
+            "Value": "3",
             "Duration": 120
         },
         {
