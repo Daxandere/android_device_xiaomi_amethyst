@@ -230,3 +230,6 @@ WPA_SUPPLICANT_VERSION := VER_0_8_X
 
 # Inherit the proprietary files
 include vendor/xiaomi/amethyst/BoardConfigVendor.mk
+
+# Optional Dolby Atmos (Daxandere/vendor_lunaris_dolby)
+-include vendor/lunaris/dolby/BoardConfigDolby.mk

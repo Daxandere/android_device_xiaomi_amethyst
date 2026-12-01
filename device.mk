@@ -459,3 +459,6 @@ $(call inherit-product, vendor/xiaomi/amethyst/amethyst-vendor.mk)
 # Camera GraphicBuffer ABI v34 compat
 PRODUCT_PACKAGES += \
     libui-v34
+
+# Optional Dolby Atmos (Daxandere/vendor_lunaris_dolby, forked from tranQuila-Project / Lunaris AOSP)
+$(call inherit-product-if-exists, vendor/lunaris/dolby/dolby.mk)
