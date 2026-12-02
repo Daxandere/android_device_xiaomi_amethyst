@@ -460,5 +460,5 @@ $(call inherit-product, vendor/xiaomi/amethyst/amethyst-vendor.mk)
 PRODUCT_PACKAGES += \
     libui-v34
 
-# Optional Dolby Atmos (Daxandere/vendor_lunaris_dolby, forked from tranQuila-Project / Lunaris AOSP)
-$(call inherit-product-if-exists, vendor/lunaris/dolby/dolby.mk)
+# Optional Dolby Atmos (Daxandere/android_hardware_dolby, forked from crdroidandroid / Lunaris AOSP)
+$(call inherit-product-if-exists, hardware/dolby/dolby.mk)
