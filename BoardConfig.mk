@@ -237,3 +237,14 @@ include vendor/xiaomi/amethyst/BoardConfigVendor.mk
 
 # Optional MiuiCamera
 -include device/xiaomi/amethyst-miuicamera/BoardConfig.mk
+
+# Optional Dolby Atmos (hardware/dolby)
+ifneq ($(wildcard hardware/dolby/BoardConfig.mk),)
+include hardware/dolby/BoardConfig.mk
+else ifneq ($(wildcard hardware/dolby/dolby.mk),)
+BOARD_VENDOR_SEPOLICY_DIRS += hardware/dolby/sepolicy/vendor
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += hardware/dolby/dolby_framework_matrix.xml
+DEVICE_MANIFEST_FILE += \
+    hardware/dolby/vendor.dolby.hardware.dms@2.0-service.xml \
+    hardware/dolby/vendor.dolby.media.c2.xml
+endif

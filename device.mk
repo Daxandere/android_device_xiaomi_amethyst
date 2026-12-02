@@ -80,7 +80,6 @@ AUDIO_HAL_DIR := hardware/qcom-caf/sm8650/audio/primary-hal
 AUDIO_PAL_DIR := hardware/qcom-caf/sm8650/audio/pal/
 
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/configs/audio/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio/sku_volcano/audio_effects.xml \
     $(LOCAL_PATH)/configs/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio/sku_volcano/audio_policy_configuration.xml
 
 PRODUCT_COPY_FILES += \
@@ -252,7 +251,6 @@ PRODUCT_COPY_FILES += \
 # Media
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/media/media_codecs_performance_volcano_v0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_performance_volcano_v0.xml \
-    $(LOCAL_PATH)/configs/media/media_codecs_volcano_v0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_volcano_v0.xml \
     $(LOCAL_PATH)/configs/media/media_profiles_V1_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_profiles_V1_0.xml \
     $(LOCAL_PATH)/configs/media/media_profiles_volcano_amethyst_v0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_profiles_volcano_amethyst_v0.xml \
     $(LOCAL_PATH)/configs/media/video_system_specs.json:$(TARGET_COPY_OUT_VENDOR)/etc/media_volcano_v0/video_system_specs.json
@@ -463,6 +461,17 @@ PRODUCT_PACKAGES += \
 
 # Optional MiuiCamera
 $(call inherit-product-if-exists, device/xiaomi/amethyst-miuicamera/device.mk)
+
+# Audio effects & Media codecs (Dolby Atmos variant when hardware/dolby is present)
+ifneq ($(wildcard hardware/dolby/dolby.mk),)
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/audio/audio_effects_dolby.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio/sku_volcano/audio_effects.xml \
+    $(LOCAL_PATH)/configs/media/media_codecs_volcano_v0_dolby.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_volcano_v0.xml
+else
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/audio/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio/sku_volcano/audio_effects.xml \
+    $(LOCAL_PATH)/configs/media/media_codecs_volcano_v0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_volcano_v0.xml
+endif
 
 # Optional Dolby Atmos (Daxandere/android_hardware_dolby, forked from crdroidandroid / Lunaris AOSP)
 $(call inherit-product-if-exists, hardware/dolby/dolby.mk)
