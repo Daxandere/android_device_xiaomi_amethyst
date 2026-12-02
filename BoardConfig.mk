@@ -237,6 +237,3 @@ include vendor/xiaomi/amethyst/BoardConfigVendor.mk
 
 # Optional MiuiCamera
 -include device/xiaomi/amethyst-miuicamera/BoardConfig.mk
-
-# Optional Dolby Atmos (Daxandere/vendor_lunaris_dolby)
--include vendor/lunaris/dolby/BoardConfigDolby.mk

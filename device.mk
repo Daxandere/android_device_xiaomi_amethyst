@@ -464,5 +464,5 @@ PRODUCT_PACKAGES += \
 # Optional MiuiCamera
 $(call inherit-product-if-exists, device/xiaomi/amethyst-miuicamera/device.mk)
 
-# Optional Dolby Atmos (Daxandere/vendor_lunaris_dolby, forked from tranQuila-Project / Lunaris AOSP)
-$(call inherit-product-if-exists, vendor/lunaris/dolby/dolby.mk)
+# Optional Dolby Atmos (Daxandere/android_hardware_dolby, forked from crdroidandroid / Lunaris AOSP)
+$(call inherit-product-if-exists, hardware/dolby/dolby.mk)
