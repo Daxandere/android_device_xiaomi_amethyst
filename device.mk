@@ -471,3 +471,6 @@ endif
 
 # Optional Dolby Atmos (Daxandere/android_hardware_dolby, forked from crdroidandroid / Lunaris AOSP)
 $(call inherit-product-if-exists, hardware/dolby/dolby.mk)
+
+# Optional MindTheGapps inline (https://gitlab.com/MindTheGapps/vendor_gapps)
+$(call inherit-product-if-exists, vendor/gapps/arm64/arm64-vendor.mk)
