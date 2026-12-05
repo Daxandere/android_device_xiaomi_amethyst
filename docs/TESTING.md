@@ -40,7 +40,6 @@ cover the checks noted below.
 | Camera — telephoto | ✅ | Verified working properly in latest test. |
 | Camera — front | ✅ | Verified working properly in latest test. |
 | Camera — video | ✅ | Verified working properly in latest test. |
-| Camera — MiuiCamera | ⬜ | If installed |
 | Fingerprint (UDFPS) | ⚠️ | Screen-off and normal unlocks verified (6/6). **Caveat:** enrolling a new fingerprint leaves `LHBM_ON_WHITE_1000NIT` lit until display off (`rem=0` does not emit `lhbm_value(0)`). |
 | Face unlock | ⬜ | |
 | Quick Settings with background blur | ✅ | Fixed by dropping the empty/counter-productive `EXPENSIVE_RENDERING` GPU floor hint in `powerhint.json`; verified smooth at 120 Hz (`~8 ms` p95) with 24 dp shade blur enabled. See [display diagnosis](DISPLAY-TESTING.md). |
@@ -114,8 +113,7 @@ unless asked.
 
 ## Camera notes
 
-- Aperture is LineageOS's camera app; MiuiCamera is Xiaomi's and may be added
-  separately.
+- Aperture is LineageOS's camera app.
 - If the front camera records with wrong colors, disable EIS and retest. This is
   a known workaround in the Android 17 ports.
 - Test photo, video, portrait, night, 200 MP (if supported), and all lenses.
