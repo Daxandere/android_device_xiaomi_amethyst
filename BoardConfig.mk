@@ -235,9 +235,6 @@ WPA_SUPPLICANT_VERSION := VER_0_8_X
 # Inherit the proprietary files
 include vendor/xiaomi/amethyst/BoardConfigVendor.mk
 
-# Optional MiuiCamera
--include device/xiaomi/amethyst-miuicamera/BoardConfig.mk
-
 # Optional Dolby Atmos (hardware/dolby)
 ifneq ($(wildcard hardware/dolby/BoardConfig.mk),)
 include hardware/dolby/BoardConfig.mk

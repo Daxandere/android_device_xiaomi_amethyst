@@ -459,9 +459,6 @@ $(call inherit-product, vendor/xiaomi/amethyst/amethyst-vendor.mk)
 PRODUCT_PACKAGES += \
     libui-v34
 
-# Optional MiuiCamera
-$(call inherit-product-if-exists, device/xiaomi/amethyst-miuicamera/device.mk)
-
 # Audio effects & Media codecs (Dolby Atmos variant when hardware/dolby is present)
 ifneq ($(wildcard hardware/dolby/dolby.mk),)
 PRODUCT_COPY_FILES += \
