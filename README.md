@@ -19,7 +19,7 @@ Unofficial LineageOS 24.0 device tree for the **Xiaomi Redmi Note 14 Pro+ 5G**.
 > This is **not** an official LineageOS device tree. Do not report bugs from this
 > tree to the LineageOS project. Use the issue tracker of this repository.
 
-> **Clean branch:** Ships plain LineageOS with Aperture (no MiuiCamera, no Dolby). If you want MiuiCamera integration, use `lineage-24.0-miuicamera`.
+> **Clean branch:** Ships plain LineageOS with Aperture (no MiuiCamera, no Dolby).
 
 ---
 
@@ -74,9 +74,7 @@ Full instructions, host requirements and troubleshooting are in
 | Branch | Base | Variant | Notes |
 |---|---|---|---|
 | `lineage-24.0` | LineageOS 24.0 (Android 17) | Clean (Aperture) | Primary Android 17 branch — hardware-verified (`0` crashes, `0` AVCs) |
-| `lineage-24.0-miuicamera` | LineageOS 24.0 (Android 17) | MiuiCamera | Adds MiuiCamera hooks, `campostproc` SEPolicy, and CameraX props |
 | `lineage-23.2` | LineageOS 23.2 (Android 16) | Clean (Aperture) | Maintained Android 16 branch with all latest hardware fixes |
-| `lineage-23.2-miuicamera` | LineageOS 23.2 (Android 16) | MiuiCamera | Android 16 branch with verified MiuiCamera + `libui-v34.so` support |
 | `amethyst-23.2-rc1` | LineageOS 23.2 (Android 16) | Archived RC | Historical snapshot (preserved untouched) |
 
 ---
@@ -120,7 +118,7 @@ Verified on **Redmi Note 14 Pro+ 5G Global (`24115RA8EG`)** with
 | Build & Boot | ✅ Verified | Clean `user/release-keys` builds; `0` crashes (`logcat -b crash` empty), `0` SELinux AVCs. |
 | Audio (SmartPA `FS1945`) | ✅ Verified | Clean Boot #1 speaker audio fixed via event-driven `vendor.audio.smartpa.ready` sync (`0` delayed writes, `0.32 ms` jitter); QTI `c2audio` suspend disabled; USB stereo `channelMasks` declared. |
 | Display & HWC3 | ✅ Verified | 60–120 Hz adaptive range, `idle_time=80`, smooth 120 Hz QS blur (`7.85%` jank on LOS 24 Home, `6.69%` on Settings), HWC3 *Show taps* fix. |
-| Camera | ✅ Verified | `libui-v34.so` ABI fix eliminates `GraphicBuffer` heap overflow; all 7 logical/physical devices registered and verified (Aperture & MiuiCamera). |
+| Camera | ✅ Verified | `libui-v34.so` ABI fix eliminates `GraphicBuffer` heap overflow; all 7 logical/physical devices registered and verified (Aperture). |
 | Charging & Charging Control | ✅ Verified | 120 W charging + LineageOS `IChargingControl` / `IFastCharge` via `input_suspend` (hardware-verified, `0` AVCs). |
 | Thermal HAL | ✅ Verified | Stock `mi_thermald` configs + `quiet_therm` `TYPE_SKIN` & `headroom` (`sconfig=0` default). |
 | Fingerprint (UDFPS) | ✅ Verified | Screen-off and normal unlocks work; `AOD`/`DOZE` power state enum and auth callbacks fixed. |
@@ -192,7 +190,7 @@ This tree is based on the original community bring-up by
 
 Key upstream & community references:
 
-- [`BluedMC-Amethyst/device_xiaomi_amethyst`](https://github.com/BluedMC-Amethyst/device_xiaomi_amethyst) (`seventeen` references, `c2audio` suspend & USB stereo fixes, MiuiCamera props)
+- [`BluedMC-Amethyst/device_xiaomi_amethyst`](https://github.com/BluedMC-Amethyst/device_xiaomi_amethyst) (`seventeen` references, `c2audio` suspend & USB stereo fixes)
 - [`Novicio-2309/device_xiaomi_amethyst`](https://github.com/Novicio-2309/device_xiaomi_amethyst) (`seventeen` references)
 - LineageOS (`hardware/lineage/compat` `libui-v34.so`, `hardware/lineage/interfaces` Charging Control, CAF trees)
 

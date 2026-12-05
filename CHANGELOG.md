@@ -20,7 +20,7 @@
   patching the 7 affected `vendor`/`odm` camera libraries (`libmicamera_hal_core`,
   `grallocutils`, `mawutils`, `mawutilsold`, `tsskinbeautifier`, `videobokeh`,
   `plugin.filter`) to link against LineageOS `libui-v34.so`. Verified on real
-  hardware with both Aperture (7/7 cameras) and MiuiCamera (`0` crashes/AVCs).
+  hardware with Aperture (7/7 cameras, `0` crashes/AVCs).
 - **LineageOS Charging Control:** Enabled `IChargingControl` and `IFastCharge`
   via `/sys/class/qcom-battery/input_suspend` (`ueventd.rc` + SEPolicy);
   hardware-verified to suspend/resume charging cleanly with `0` AVCs.
@@ -35,9 +35,9 @@
   `wcd937x-codec/extcon` `genfscon` colliding with upstream `sepolicy_vndr`.
   Verified smooth 120 Hz QS blur on LineageOS 24.0 (`7.85%` jank on Home,
   `6.69%` on Settings, `0` crashes, `0` SELinux AVCs).
-- **Branch organization:** Separated clean vanilla/Aperture branches
-  (`lineage-24.0`, `lineage-23.2`) from MiuiCamera branches
-  (`lineage-24.0-miuicamera`, `lineage-23.2-miuicamera`).
+- **Branch organization:** Clean vanilla/Aperture branches
+  (`lineage-24.0`, `lineage-23.2`); the MiuiCamera variants were retired in
+  December 2026.
 
 ## 2026-11-26 — Stock `mi_thermald` configuration (`rcd9`)
 

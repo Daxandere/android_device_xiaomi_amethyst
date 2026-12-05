@@ -27,8 +27,7 @@ See `git shortlog -sne --all` for the complete list.
 - [`BluedMC-Amethyst`](https://github.com/BluedMC-Amethyst) — `seventeen`
   device tree, kernel and local manifest references; QTI Codec2 audio suspend
   fix (`vendor.qc2audio.suspend.enabled=false`), USB stereo `channelMasks` in
-  `audio_policy_configuration.xml`, and MiuiCamera / CameraX properties used on
-  the `*-miuicamera` branches.
+  `audio_policy_configuration.xml`, and CameraX properties.
 - [`Novicio-2309`](https://github.com/Novicio-2309) — `seventeen` device tree
   references and test builds.
 
