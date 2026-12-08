@@ -474,3 +474,7 @@ $(call inherit-product-if-exists, hardware/dolby/dolby.mk)
 
 # Optional MindTheGapps inline (https://gitlab.com/MindTheGapps/vendor_gapps)
 $(call inherit-product-if-exists, vendor/gapps/arm64/arm64-vendor.mk)
+
+# XiaomiParts (thermal, charge boost, saturation, clear speaker)
+PRODUCT_PACKAGES += \\
+    XiaomiParts
