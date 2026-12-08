@@ -241,3 +241,7 @@ DEVICE_MANIFEST_FILE += \
     hardware/dolby/vendor.dolby.hardware.dms@2.0-service.xml \
     hardware/dolby/vendor.dolby.media.c2.xml
 endif
+
+# XiaomiParts SEPolicy
+SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += \/sepolicy/public
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += \/sepolicy/private
