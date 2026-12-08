@@ -1,0 +1,18 @@
+﻿diff --git a/libs/input/VelocityTracker.cpp b/libs/input/VelocityTracker.cpp
+index 5a3f4cb..7e7fc5b 100644
+--- a/libs/input/VelocityTracker.cpp
++++ b/libs/input/VelocityTracker.cpp
+@@ -155,7 +155,12 @@ bool VelocityTracker::isAxisSupported(int32_t axis) {
+ 
+ void VelocityTracker::configureStrategy(int32_t axis) {
+     const bool isDifferentialAxis = DIFFERENTIAL_AXES.find(axis) != DIFFERENTIAL_AXES.end();
+-    if (isDifferentialAxis || mOverrideStrategy == VelocityTracker::Strategy::DEFAULT) {
++    // Planar axes (X/Y) are pinned to their per-axis default (LSQ2) so a GMS/Phenotype
++    // server flag cannot downgrade touch velocity to IMPULSE. SCROLL remains a
++    // differential axis with its own default (IMPULSE).
++    const bool isPlanarAxis = PLANAR_AXES.find(axis) != PLANAR_AXES.end();
++    if (isDifferentialAxis || isPlanarAxis ||
++        mOverrideStrategy == VelocityTracker::Strategy::DEFAULT) {
+         // Do not allow overrides of strategies for differential axes, for now.
+         mConfiguredStrategies[axis] = createStrategy(DEFAULT_STRATEGY_BY_AXIS.at(axis),
+                                                      /*deltaValues=*/isDifferentialAxis);
