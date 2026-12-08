@@ -243,5 +243,5 @@ DEVICE_MANIFEST_FILE += \
 endif
 
 # XiaomiParts SEPolicy
-SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += \/sepolicy/public
-SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += \/sepolicy/private
+SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/public
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/private
