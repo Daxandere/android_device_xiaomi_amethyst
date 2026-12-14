@@ -234,6 +234,8 @@ include vendor/xiaomi/amethyst/BoardConfigVendor.mk
 # Optional Dolby Atmos (hardware/dolby)
 ifneq ($(wildcard hardware/dolby/BoardConfig.mk),)
 include hardware/dolby/BoardConfig.mk
+else ifneq ($(wildcard hardware/dolby/configs/vintf/dolby_framework_matrix.xml),)
+# SEPolicy and VINTF manifests are already declared in hardware/dolby/dolby.mk
 else ifneq ($(wildcard hardware/dolby/dolby.mk),)
 BOARD_VENDOR_SEPOLICY_DIRS += hardware/dolby/sepolicy/vendor
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += hardware/dolby/dolby_framework_matrix.xml
