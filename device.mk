@@ -476,5 +476,5 @@ $(call inherit-product-if-exists, hardware/dolby/dolby.mk)
 $(call inherit-product-if-exists, vendor/gapps/arm64/arm64-vendor.mk)
 
 # XiaomiParts (thermal, charge boost, saturation, clear speaker)
-PRODUCT_PACKAGES += \\
+PRODUCT_PACKAGES += \
     XiaomiParts
