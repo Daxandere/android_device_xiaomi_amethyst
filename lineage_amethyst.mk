@@ -32,7 +32,9 @@ PRODUCT_GMS_CLIENTID_BASE := android-xiaomi
 WITH_GMS := true
 
 # Align Bluetooth sepolicy mac_permissions with custom release keys when present
-ifneq ($(wildcard vendor/evolution-priv/keys/bluetooth.x509.pem),)
+ifneq ($(wildcard vendor/lineage/signing/keys/bluetooth.x509.pem),)
+PRODUCT_MAINLINE_BLUETOOTH_SEPOLICY_DEV_CERTIFICATES := vendor/lineage/signing/keys
+else ifneq ($(wildcard vendor/evolution-priv/keys/bluetooth.x509.pem),)
 PRODUCT_MAINLINE_BLUETOOTH_SEPOLICY_DEV_CERTIFICATES := vendor/evolution-priv/keys
 else ifneq ($(wildcard vendor/lineage-priv/keys/bluetooth.x509.pem),)
 PRODUCT_MAINLINE_BLUETOOTH_SEPOLICY_DEV_CERTIFICATES := vendor/lineage-priv/keys
