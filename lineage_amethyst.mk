@@ -38,8 +38,11 @@ endif
 ifneq ($(wildcard vendor/pixel/clocks/products/clocks.mk),)
 $(call inherit-product, vendor/pixel/clocks/products/clocks.mk)
 endif
-ifneq ($(wildcard vendor/pixel/sounds/products/sounds.mk),)
-$(call inherit-product, vendor/pixel/sounds/products/sounds.mk)
+ifneq ($(wildcard vendor/pixel/sounds/common/common-vendor.mk),)
+$(call inherit-product, vendor/pixel/sounds/common/common-vendor.mk)
+PRODUCT_PACKAGES += \
+    FrameworkPixelSounds \
+    SettingsPixelSounds
 endif
 ifneq ($(wildcard vendor/pixel/themepicker/products/themepicker.mk),)
 $(call inherit-product, vendor/pixel/themepicker/products/themepicker.mk)
