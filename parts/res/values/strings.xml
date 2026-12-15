@@ -78,4 +78,27 @@
     <string name="charge_boost_force_auth_title">Force charger authentication</string>
     <string name="charge_boost_force_auth_summary">Experimental. Marks the charger as verified when a genuine Xiaomi charger never reaches its fast mode. Leave off unless charging stays slow.</string>
     <string name="charge_boost_footer">The phone can get warmer while charging, so the boost pauses above 42°C and resumes below 40°C. The charger must support Xiaomi fast charging, and speed is capped at the phone\'s hardware limit.</string>
+
+    <!-- Screen-off animation -->
+    <string name="screen_off_animation_title">Screen-off animation</string>
+    <string name="screen_off_animation_summary">Animation played when locking the screen</string>
+    <string name="screen_off_animation_footer">Select the animation style shown when turning the display off.</string>
+    <string-array name="screen_off_animation_entries">
+        <item>Default</item>
+        <item>CRT</item>
+        <item>Scale</item>
+        <item>Iris</item>
+        <item>Desaturate</item>
+        <item>Shutter</item>
+        <item>Black hole</item>
+        <item>Burn</item>
+        <item>Particles</item>
+        <item>Shatter</item>
+        <item>Neon</item>
+        <item>Halftone</item>
+        <item>Flash</item>
+        <item>Thermal</item>
+        <item>Peel</item>
+        <item>Ripple</item>
+    </string-array>
 </resources>
