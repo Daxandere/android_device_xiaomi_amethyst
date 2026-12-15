@@ -78,4 +78,27 @@
     <string name="charge_boost_force_auth_title">Forzar autenticación del cargador</string>
     <string name="charge_boost_force_auth_summary">Experimental. Marca el cargador como verificado cuando un cargador original de Xiaomi no alcanza su modo rápido. Déjalo desactivado salvo que la carga siga lenta.</string>
     <string name="charge_boost_footer">El teléfono puede calentarse más durante la carga, por lo que el aumento se pausa por encima de 42 °C y se reanuda por debajo de 40 °C. El cargador debe ser compatible con carga rápida Xiaomi y la velocidad queda limitada por el hardware del teléfono.</string>
+
+    <!-- Screen-off animation -->
+    <string name="screen_off_animation_title">Animación al apagar pantalla</string>
+    <string name="screen_off_animation_summary">Efecto al bloquear la pantalla</string>
+    <string name="screen_off_animation_footer">Elige el estilo de animación que se muestra al apagar la pantalla.</string>
+    <string-array name="screen_off_animation_entries">
+        <item>Predeterminada</item>
+        <item>CRT</item>
+        <item>Escala</item>
+        <item>Iris</item>
+        <item>Desaturar</item>
+        <item>Obturador</item>
+        <item>Agujero negro</item>
+        <item>Quemado</item>
+        <item>Partículas</item>
+        <item>Fragmentar</item>
+        <item>Neón</item>
+        <item>Semitono</item>
+        <item>Destello</item>
+        <item>Térmica</item>
+        <item>Despegar</item>
+        <item>Onda</item>
+    </string-array>
 </resources>
