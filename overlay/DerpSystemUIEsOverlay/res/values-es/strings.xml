@@ -104,4 +104,34 @@
     <string name="ax_dynamic_bar_call_mute">Silenciar</string>
     <string name="ax_dynamic_bar_call_more">Más</string>
     <string name="ax_dynamic_bar_call_calling">Llamando</string>
+    <string name="dynamic_island_screen_record_short">REC</string>
+    <string name="dynamic_island_screen_record_active">Grabación activa</string>
+    <string name="dynamic_island_screen_record_countdown">Inicia en %1$ss</string>
+    <string name="dynamic_island_alarm_title">Próxima alarma</string>
+    <string name="dynamic_island_alarm_in_minutes">en <xliff:g id="minutes" example="42">%1$d</xliff:g>m</string>
+    <string name="dynamic_island_alarm_in_hours">en <xliff:g id="hours" example="7">%1$d</xliff:g>h</string>
+    <string name="dynamic_island_alarm_in_hours_minutes">en <xliff:g id="hours" example="7">%1$d</xliff:g>h <xliff:g id="minutes" example="5">%2$d</xliff:g>m</string>
+    <string name="dynamic_island_alarm_in_days">en <xliff:g id="days" example="2">%1$d</xliff:g>d</string>
+    <string name="dynamic_island_flashlight_enabled">Activada</string>
+    <string name="dynamic_island_flashlight_short">ON</string>
+    <string name="dynamic_island_open_action">Abrir</string>
+    <string name="dynamic_island_open_clock_action">Abrir reloj</string>
+    <string name="dynamic_island_stopwatch_title">Cronómetro</string>
+    <string name="dynamic_island_alarm_active_title">Alarma</string>
+    <string name="dynamic_island_action_snooze">Posponer</string>
+    <string name="dynamic_island_action_lap">Vuelta</string>
+    <string name="dynamic_island_action_stop">Detener</string>
+    <string name="dynamic_island_action_resume">Reanudar</string>
+    <string name="zen_alarm_warning_indef">No oirás tu próxima alarma <xliff:g id="when" example="at 7:00 AM">%1$s</xliff:g> salvo que desactives esto antes</string>
+    <string name="accessibility_status_bar_volte">VoLTE</string>
+    <string name="accessibility_status_bar_vonr">VoNR</string>
+    <string name="accessibility_status_bar_vowifi_dedicated">Llamadas Wi-Fi</string>
+    <string name="quick_settings_dns_no_hostname">Configura primero un nombre de host DNS en Ajustes</string>
+    <string name="accessory_popup_connected">Conectado</string>
+    <string name="accessory_popup_charging">Cargando</string>
+    <string name="accessory_popup_fully_charged">Carga completa</string>
+    <string name="accessory_popup_battery_low">Batería baja</string>
+    <string name="accessory_popup_connecting">Conectando\u2026</string>
+    <string name="accessory_popup_pairing_failed">No se pudo conectar \u00b7 Toca para reintentar</string>
+    <string name="accessory_popup_bluetooth_disabled">Toca para activar el Bluetooth</string>
 </resources>
