@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="preset_color_tab_3">Colores de DerpFest</string>
+    <string name="udfps_animation_title">Animaciones de huella</string>
+    <string name="udfps_animation_description">Personaliza la animación de desbloqueo por huella</string>
+    <string name="udfps_icon_title">Iconos de huella</string>
+    <string name="udfps_icon_description">Personaliza el icono de huella en la pantalla de bloqueo</string>
+    <string name="new_title">Nuevo</string>
+    <string name="global_icon_shape_title">Aplicar forma de icono globalmente</string>
+    <string name="global_icon_shape_description">Usar esta forma en pantallas de inicio de apps e iconos adaptativos del sistema</string>
+    <string name="global_icon_shape_apply_failed">No se pudo aplicar la forma de icono globalmente. Se mantuvo tu ajuste actual.</string>
+    <string name="global_icon_shape_restart_required">Reinicia el lanzador o el dispositivo para que la forma global surta efecto.</string>
+    <string name="clock_style_title">Estilo de reloj</string>
+</resources>

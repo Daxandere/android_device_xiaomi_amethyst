@@ -478,3 +478,11 @@ $(call inherit-product-if-exists, vendor/gapps/arm64/arm64-vendor.mk)
 # XiaomiParts (thermal, charge boost, saturation, clear speaker)
 PRODUCT_PACKAGES += \
     XiaomiParts
+
+# DerpFest 17 Spanish translation overlays
+PRODUCT_PACKAGES += \
+    DerpSettingsEsOverlay \
+    DerpFestPartsEsOverlay \
+    DerpSystemUIEsOverlay \
+    DerpLauncher3EsOverlay \
+    DerpThemePickerEsOverlay
