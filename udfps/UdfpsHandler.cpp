@@ -17,6 +17,7 @@
 #include <atomic>
 #include <chrono>
 #include <fstream>
+#include <iterator>
 #include <mutex>
 #include <poll.h>
 #include <sys/ioctl.h>
@@ -60,7 +61,6 @@ typedef struct {
 
 #define FOD_PRESS_STATUS_PATH "/sys/class/touch/touch_dev/fod_press_status"
 
-#define SHIELD_DURATION_SCREEN_ON_MS 400
 #define SHIELD_DURATION_AUTH_END_MS 1000
 #define HBM_SETTLE_DELAY_MS 28
 #define CLEANUP_INITIAL_DELAY_MS 40
@@ -114,41 +114,46 @@ public:
 
     mCleanupGeneration++;
 
-    if (mAuthActive)
+    if (mAuthActive.exchange(true))
       return;
-
-    mAuthActive = true;
 
     if (!mFodModeActive) {
       sendFodCoordinates();
       setFodStatus(true);
     }
 
-    setFpStatus(1);
-    setFingerDown(true);
-    updateHbm(true);
-    mDevice->extCmd(mDevice, COMMAND_FOD_PRESS_STATUS, PARAM_FOD_PRESSED);
+    {
+      std::lock_guard<std::mutex> lock(mHbmMutex);
+      setFpStatus(1);
+      setFingerDown(true);
+      updateHbmLocked(true);
+    }
+
+    std::this_thread::sleep_for(
+        std::chrono::milliseconds(HBM_SETTLE_DELAY_MS));
+
+    if (mAuthActive)
+      mDevice->extCmd(mDevice, COMMAND_FOD_PRESS_STATUS, PARAM_FOD_PRESSED);
   }
 
   void onFingerUp() override {
-    if (!mAuthActive)
+    if (!mAuthActive.exchange(false))
       return;
 
-    mAuthActive = false;
-    mLastHbmValue = -1;
+    {
+      std::lock_guard<std::mutex> lock(mHbmMutex);
+      mLastHbmValue = -1;
+      updateHbmLocked(false);
+      setFingerDown(false);
+    }
 
-    updateHbm(false);
-    setFingerDown(false);
     mDevice->extCmd(mDevice, COMMAND_FOD_PRESS_STATUS, PARAM_FOD_RELEASED);
     forceDeepClean(/*isCancel=*/false);
   }
 
   void onAcquired(int32_t result, int32_t vendorCode) override {
-    if (result == 0 || vendorCode == 23) {
-      if (!mScreenOn) {
-        activateShield(SHIELD_DURATION_AUTH_END_MS);
-        onFingerUp();
-      }
+    if (vendorCode == 23) {
+      onFingerUp();
       return;
     }
 
@@ -177,11 +182,15 @@ public:
 
   void cancel() override {
     mAuthActive = false;
-    mLastHbmValue = -1;
 
-    updateHbm(false);
-    setFingerDown(false);
-    setFpStatus(0);
+    {
+      std::lock_guard<std::mutex> lock(mHbmMutex);
+      mLastHbmValue = -1;
+      updateHbmLocked(false);
+      setFingerDown(false);
+      setFpStatus(0);
+    }
+
     if (mScreenOn)
       setFodStatus(false);
 
@@ -268,11 +277,9 @@ private:
 
   void handlePowerEvent(disp_event_resp *resp) {
     bool screenOn = (resp->data[0] == MI_DISP_POWER_ON);
-    bool wasScreenOn = mScreenOn.exchange(screenOn);
+    mScreenOn.store(screenOn);
 
     if (screenOn) {
-      if (!wasScreenOn)
-        activateShield(SHIELD_DURATION_SCREEN_ON_MS);
       if (!mAuthActive) {
         setFodStatus(false);
         forceDeepClean(/*isCancel=*/true);
@@ -325,9 +332,7 @@ private:
     ioctl(disp_fd_.get(), MI_DISP_IOCTL_SET_FEATURE, &req);
   }
 
-  void updateHbm(bool enable) {
-    std::lock_guard<std::mutex> lock(mHbmMutex);
-
+  void updateHbmLocked(bool enable) {
     int target = enable ? LHBM_TARGET_BRIGHTNESS_WHITE_1000NIT
                         : LHBM_TARGET_BRIGHTNESS_OFF_FINGER_UP;
 
@@ -340,10 +345,6 @@ private:
     };
     ioctl(disp_fd_.get(), MI_DISP_IOCTL_SET_LOCAL_HBM, &req);
     mLastHbmValue = target;
-
-    if (enable)
-      std::this_thread::sleep_for(
-          std::chrono::milliseconds(HBM_SETTLE_DELAY_MS));
   }
 
   void activateShield(int durationMs) {
@@ -361,47 +362,57 @@ private:
     int currentGen = ++mCleanupGeneration;
 
     std::thread([this, currentGen, isCancel]() {
-      using namespace std::chrono_literals;
-
       auto aborted = [&]() {
-        return mAuthActive || (mCleanupGeneration != currentGen);
+        return mAuthActive.load() || (mCleanupGeneration.load() != currentGen);
       };
 
       std::this_thread::sleep_for(
           std::chrono::milliseconds(CLEANUP_INITIAL_DELAY_MS));
-      if (aborted())
-        return;
-
-      setFpStatus(0);
-      if (mScreenOn && isCancel)
-        setFodStatus(false);
-
-      static constexpr int kDelays[] = {40, 60, 100, 150, 250, 350, 500};
-
-      for (int delay : kDelays) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
+      {
+        std::lock_guard<std::mutex> lock(mHbmMutex);
         if (aborted())
           return;
+        setFpStatus(0);
+        if (mScreenOn && isCancel)
+          setFodStatus(false);
+      }
 
-        setFpStatus(1);
-        std::this_thread::sleep_for(
-            std::chrono::milliseconds(CLEANUP_PULSE_HOLD_MS));
+      static constexpr int kShortDelays[] = {40, 120};
+      static constexpr int kCancelDelays[] = {40, 100, 250};
+      const int *delays = isCancel ? kCancelDelays : kShortDelays;
+      const size_t count =
+          isCancel ? std::size(kCancelDelays) : std::size(kShortDelays);
 
-        if (aborted()) {
-          setFpStatus(0);
-          return;
+      for (size_t i = 0; i < count; ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(delays[i]));
+        {
+          std::lock_guard<std::mutex> lock(mHbmMutex);
+          if (aborted())
+            return;
+          setFpStatus(1);
         }
 
-        mLastHbmValue = -1;
-        updateHbm(false);
         std::this_thread::sleep_for(
             std::chrono::milliseconds(CLEANUP_PULSE_HOLD_MS));
-        if (aborted())
-          return;
 
-        setFpStatus(0);
-        if (mScreenOn && (isCancel || delay >= 350)) {
-          setFodStatus(false);
+        {
+          std::lock_guard<std::mutex> lock(mHbmMutex);
+          if (aborted())
+            return;
+          mLastHbmValue = -1;
+          updateHbmLocked(false);
+        }
+
+        std::this_thread::sleep_for(
+            std::chrono::milliseconds(CLEANUP_PULSE_HOLD_MS));
+
+        {
+          std::lock_guard<std::mutex> lock(mHbmMutex);
+          if (aborted())
+            return;
+          setFpStatus(0);
+          if (mScreenOn && isCancel)
+            setFodStatus(false);
         }
       }
     }).detach();
