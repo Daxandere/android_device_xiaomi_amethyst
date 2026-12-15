@@ -30,6 +30,21 @@ PRODUCT_BUILD_PROP_OVERRIDES += \
 
 PRODUCT_GMS_CLIENTID_BASE := android-xiaomi
 
+# Pixel packages & GMS when present
+ifneq ($(wildcard vendor/pixel/gms/products/gms.mk),)
+WITH_GMS := true
+$(call inherit-product, vendor/pixel/gms/products/gms.mk)
+endif
+ifneq ($(wildcard vendor/pixel/clocks/products/clocks.mk),)
+$(call inherit-product, vendor/pixel/clocks/products/clocks.mk)
+endif
+ifneq ($(wildcard vendor/pixel/sounds/products/sounds.mk),)
+$(call inherit-product, vendor/pixel/sounds/products/sounds.mk)
+endif
+ifneq ($(wildcard vendor/pixel/themepicker/products/themepicker.mk),)
+$(call inherit-product, vendor/pixel/themepicker/products/themepicker.mk)
+endif
+
 # Align Bluetooth sepolicy mac_permissions with custom release keys when present
 ifneq ($(wildcard vendor/lineage-priv/keys/bluetooth.x509.pem),)
 PRODUCT_MAINLINE_BLUETOOTH_SEPOLICY_DEV_CERTIFICATES := vendor/lineage-priv/keys
