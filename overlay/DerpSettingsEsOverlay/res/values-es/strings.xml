@@ -708,4 +708,16 @@
     <string name="platform_compat_target_sdk_title">Activado para targetSdkVersion >= <xliff:g id="number" example="29">%d</xliff:g></string>
     <string name="personal_context_title">Gestor de contexto personal</string>
     <string name="private_space_separate_vpn_text"><b>Las apps no usan tu VPN actual</b>\nPara que tus apps privadas usen una VPN, también debes configurar una en tu espacio. O puedes activar la VPN global</string>
+
+    <!-- res-derp: Dashboard categories, Digital Wellbeing & window blurs -->
+    <string name="top_level_connectivity">Conectividad</string>
+    <string name="top_level_personalize">Personalizar</string>
+    <string name="top_level_system">Sistema</string>
+    <string name="top_level_info">Información</string>
+    <string name="wellbeing_title">Bienestar digital y controles parentales</string>
+    <string name="wellbeing_summary">Tiempo de pantalla, temporizadores de apps y horarios de descanso</string>
+    <string name="window_blurs">Permitir desenfoque a nivel de ventana</string>
+    <string name="blur_intensity_title">Intensidad del desenfoque</string>
+    <string name="blur_settings_summary_on">Activado (%1$d%%)</string>
+    <string name="blur_settings_summary_off">Desactivado</string>
 </resources>
