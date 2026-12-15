@@ -86,6 +86,7 @@ BOARD_INIT_BOOT_HEADER_VERSION := 4
 BOARD_MKBOOTIMG_INIT_ARGS += --header_version $(BOARD_INIT_BOOT_HEADER_VERSION)
 
 BOARD_KERNEL_CMDLINE := \
+    sysctl.kernel.firmware_config.force_sysfs_fallback=1 \
     swinfo.fingerprint=$(LINEAGE_VERSION) \
     mtdoops.fingerprint=$(LINEAGE_VERSION)
 
@@ -97,23 +98,60 @@ BOARD_BOOTCONFIG := \
     androidboot.hypervisor.protected_vm.supported=false \
     androidboot.vendor.qspa=true
 
-# Kernel (prebuilt)
-PREBUILT_PATH := $(DEVICE_PATH)-kernel
-TARGET_NO_KERNEL_OVERRIDE := true
-TARGET_KERNEL_SOURCE := $(PREBUILT_PATH)/kernel-headers
+# Kernel: built from source or stock prebuilt, picked in amethyst-kernel.mk
+include $(DEVICE_PATH)/configs/kernel/amethyst-kernel.mk
+PREBUILT_PATH := $(AMETHYST_KERNEL_PREBUILT_DIR)
+
+# DTB and DTBO, picked in amethyst-kernel.mk (AMETHYST_DT).
+ifeq ($(AMETHYST_DT),source)
+BOARD_CUSTOM_DTBIMG_MK := $(AMETHYST_DT_MK)
+BOARD_CUSTOM_DTBOIMG_MK := $(AMETHYST_DT_MK)
+else
 BOARD_PREBUILT_DTBIMAGE_DIR := $(PREBUILT_PATH)/images/dtbs/
 BOARD_PREBUILT_DTBOIMAGE := $(PREBUILT_PATH)/images/dtbo.img
-PRODUCT_COPY_FILES += \
-	$(PREBUILT_PATH)/images/kernel:kernel
+endif
 
-# Kernel modules
-GKI_VERSION := 6.1.138-android14-11-g0c3d559bcd85-ab14529422
+ifeq ($(AMETHYST_KERNEL),source)
+TARGET_KERNEL_SOURCE := $(AMETHYST_KERNEL_SOURCE_DIR)
+TARGET_KERNEL_CONFIG := \
+    gki_defconfig \
+    vendor/pineapple_GKI.config \
+    vendor/amethyst_GKI.config \
+    vendor/amethyst_standalone.config
+TARGET_KERNEL_CLANG_PATH := $(abspath $(AMETHYST_KERNEL_CLANG_PATH))
+
+TARGET_KERNEL_EXT_MODULE_ROOT := $(AMETHYST_KERNEL_EXT_MODULE_ROOT)
+TARGET_KERNEL_EXT_MODULES := $(AMETHYST_KERNEL_EXT_MODULES)
+ifneq ($(AMETHYST_KERNEL_EXT_MODULES_MISSING),)
+$(warning amethyst: not building missing module projects: $(AMETHYST_KERNEL_EXT_MODULES_MISSING))
+BOARD_KERNEL_MODULES_LOAD_ALLOW_MISSING := true
+endif
+
+BOARD_VENDOR_KERNEL_MODULES_BLOCKLIST_FILE := $(DEVICE_PATH)/modules/modules.blocklist
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_BLOCKLIST_FILE := $(BOARD_VENDOR_KERNEL_MODULES_BLOCKLIST_FILE)
+
+first_stage_modules := $(strip $(shell cat $(DEVICE_PATH)/modules/modules.list.first_stage))
+recovery_modules := $(strip $(shell cat $(DEVICE_PATH)/modules/modules.list.recovery))
+vendor_dlkm_modules := $(strip $(shell cat $(DEVICE_PATH)/modules/modules.list.vendor_dlkm))
+system_dlkm_modules := $(strip $(shell cat $(DEVICE_PATH)/modules/modules.list.system_dlkm))
+
+BOARD_SYSTEM_KERNEL_MODULES_LOAD := $(system_dlkm_modules)
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(first_stage_modules)
+BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(recovery_modules)
+BOARD_VENDOR_KERNEL_MODULES_LOAD := $(vendor_dlkm_modules)
+
+TARGET_AUTO_COLLECT_KERNEL_MODULE_DEPS := true
+
+SYSTEM_KERNEL_MODULES := $(BOARD_SYSTEM_KERNEL_MODULES_LOAD)
+BOOT_KERNEL_MODULES := $(sort $(first_stage_modules) $(recovery_modules))
+else
+# Stock prebuilt kernel; system_dlkm is copied in device.mk.
+TARGET_PREBUILT_KERNEL := $(PREBUILT_PATH)/images/kernel
+TARGET_NO_KERNEL_OVERRIDE := true
+TARGET_KERNEL_SOURCE := $(PREBUILT_PATH)/kernel-headers
+
 DLKM_MODULES_PATH := $(PREBUILT_PATH)/modules/vendor_dlkm
 RAMDISK_MODULES_PATH := $(PREBUILT_PATH)/modules/vendor_boot
-SYSTEM_DLKM_MODULES_PATH := $(PREBUILT_PATH)/modules/system_dlkm/$(GKI_VERSION)
-
-PRODUCT_COPY_FILES += \
-    $(call find-copy-subdir-files,*,$(SYSTEM_DLKM_MODULES_PATH)/,$(TARGET_COPY_OUT_SYSTEM_DLKM)/lib/modules/$(GKI_VERSION)/)
 
 BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(DLKM_MODULES_PATH)/*.ko)
 BOARD_VENDOR_KERNEL_MODULES_LOAD := $(patsubst %,$(DLKM_MODULES_PATH)/%,$(shell cat $(DLKM_MODULES_PATH)/modules.load))
@@ -123,6 +161,7 @@ BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(wildcard $(RAMDISK_MODULES_PATH)/*.ko)
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(patsubst %,$(RAMDISK_MODULES_PATH)/%,$(shell cat $(RAMDISK_MODULES_PATH)/modules.load))
 BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD  := $(patsubst %,$(RAMDISK_MODULES_PATH)/%,$(shell cat $(RAMDISK_MODULES_PATH)/modules.load.recovery))
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES_BLOCKLIST_FILE := $(RAMDISK_MODULES_PATH)/modules.blocklist
+endif
 
 # Partitions
 BOARD_BOOTIMAGE_PARTITION_SIZE := 100663296
