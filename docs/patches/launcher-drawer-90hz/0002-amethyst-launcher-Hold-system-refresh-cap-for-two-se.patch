@@ -1,0 +1,131 @@
+From dda930e2282e01cff9540f122a8480d5f3adf55e Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 04:20:15 +0000
+Subject: [PATCH 2/2] amethyst: launcher: Hold system refresh cap for two
+ seconds on drawer launch
+
+Change-Id: I718ef219b962a76a1026e5be2db16a7a61c1c526
+---
+ Android.bp                                    |  1 +
+ AndroidManifest-common.xml                    |  1 +
+ .../uioverrides/QuickstepLauncher.java        | 40 +++++++++++++++++++
+ 3 files changed, 42 insertions(+)
+
+diff --git a/Android.bp b/Android.bp
+index 72e18b77f4..dd93369944 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -553,6 +553,7 @@ android_library {
+ // Build rule for Quickstep app.
+ android_app {
+     name: "Launcher3QuickStep",
++    certificate: "platform",
+     static_libs: ["Launcher3QuickStepLib"],
+     optimize: {
+         proguard_flags_files: [":launcher-proguard-rules"],
+diff --git a/AndroidManifest-common.xml b/AndroidManifest-common.xml
+index 384a217f5a..16e5ee8965 100644
+--- a/AndroidManifest-common.xml
++++ b/AndroidManifest-common.xml
+@@ -31,6 +31,7 @@
+     with some minor changed based on the derivative app.
+     -->
+ 
++    <uses-permission android:name="android.permission.RESTRICT_DISPLAY_MODES" />
+     <uses-permission android:name="android.permission.CALL_PHONE" />
+     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+     <uses-permission android:name="android.permission.SET_WALLPAPER_HINTS" />
+diff --git a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+index ed88bd778f..4b47a4e618 100644
+--- a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
++++ b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+@@ -471,6 +471,39 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+         }
+     }
+ 
++    private final android.os.Handler mDrawerRateHandler =
++            new android.os.Handler(android.os.Looper.getMainLooper());
++    private final Runnable mReleaseDrawerRate = this::releaseDrawerLaunchRate;
++    private int mDrawerCappedDisplay = android.view.Display.INVALID_DISPLAY;
++
++    private void holdDrawerLaunchRate() {
++        if (!"amethyst".equals(android.os.Build.DEVICE) || getDisplay() == null) return;
++        android.view.Display display = getDisplay();
++        android.view.Display.Mode current = display.getMode();
++        for (android.view.Display.Mode mode : display.getSupportedModes()) {
++            if (mode.getPhysicalWidth() == current.getPhysicalWidth()
++                    && mode.getPhysicalHeight() == current.getPhysicalHeight()
++                    && Math.abs(mode.getRefreshRate() - 90f) < 0.5f) {
++                mDrawerRateHandler.removeCallbacks(mReleaseDrawerRate);
++                mDrawerCappedDisplay = display.getDisplayId();
++                // A system request survives the focus change to the launched app.
++                getSystemService(android.hardware.display.DisplayManager.class)
++                        .requestMaxRefreshRate(mDrawerCappedDisplay, mode.getRefreshRate());
++                mDrawerRateHandler.postDelayed(mReleaseDrawerRate, 2000);
++                return;
++            }
++        }
++    }
++
++    private void releaseDrawerLaunchRate() {
++        mDrawerRateHandler.removeCallbacks(mReleaseDrawerRate);
++        if (mDrawerCappedDisplay != android.view.Display.INVALID_DISPLAY) {
++            getSystemService(android.hardware.display.DisplayManager.class)
++                    .requestMaxRefreshRate(mDrawerCappedDisplay, 0f);
++            mDrawerCappedDisplay = android.view.Display.INVALID_DISPLAY;
++        }
++    }
++
+     private boolean mDrawerLaunchInProgress;
+     private boolean mDrawerOwnsMode;
+     private int mDrawerPreviousModeId;
+@@ -478,6 +511,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     @Override
+     public void onStateSetStart(LauncherState state) {
+         super.onStateSetStart(state);
++        if (state == LauncherState.NORMAL && hasBeenResumed()
++                && !mDrawerLaunchInProgress) releaseDrawerLaunchRate();
+         updateDrawerRefreshRate(state == LauncherState.ALL_APPS || mDrawerLaunchInProgress);
+     }
+ 
+@@ -522,6 +557,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     public RunnableList startActivitySafely(View v, Intent intent, ItemInfo item) {
+         final boolean drawerLaunch = isInState(LauncherState.ALL_APPS);
+         if (drawerLaunch) {
++            holdDrawerLaunchRate();
+             mDrawerLaunchInProgress = true;
+             updateDrawerRefreshRate(true);
+         }
+@@ -533,11 +569,13 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+         try {
+             result = super.startActivitySafely(v, intent, item);
+         } catch (RuntimeException e) {
++            if (drawerLaunch) releaseDrawerLaunchRate();
+             if (drawerLaunch) finishDrawerLaunch();
+             throw e;
+         }
+         if (drawerLaunch) {
+             if (result == null) {
++                releaseDrawerLaunchRate();
+                 finishDrawerLaunch();
+             } else {
+                 result.add(this::finishDrawerLaunch);
+@@ -710,6 +748,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+ 
+     @Override
+     public void onDestroy() {
++        releaseDrawerLaunchRate();
+         mDrawerLaunchInProgress = false;
+         updateDrawerRefreshRate(false);
+         if (mAppTransitionManager != null) {
+@@ -962,6 +1001,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     @Override
+     protected void onResume() {
+         super.onResume();
++        releaseDrawerLaunchRate();
+         updateDrawerRefreshRate(isInState(LauncherState.ALL_APPS));
+ 
+         if (mLauncherUnfoldAnimationController != null) {
+-- 
+2.43.0
+

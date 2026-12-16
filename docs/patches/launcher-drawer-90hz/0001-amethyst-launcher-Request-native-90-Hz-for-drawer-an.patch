@@ -1,0 +1,132 @@
+From a819a15ff5c62541d9697bbd267c0ae5b7a96706 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 02:27:37 +0000
+Subject: [PATCH 1/2] amethyst: launcher: Request native 90 Hz for drawer and
+ app launch
+
+Change-Id: Ifa061fd623be17ee789026008bf71605aef14f28
+---
+ .../uioverrides/QuickstepLauncher.java        | 73 ++++++++++++++++++-
+ 1 file changed, 72 insertions(+), 1 deletion(-)
+
+diff --git a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+index ea1949b625..ed88bd778f 100644
+--- a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
++++ b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+@@ -471,13 +471,78 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+         }
+     }
+ 
++    private boolean mDrawerLaunchInProgress;
++    private boolean mDrawerOwnsMode;
++    private int mDrawerPreviousModeId;
++
++    @Override
++    public void onStateSetStart(LauncherState state) {
++        super.onStateSetStart(state);
++        updateDrawerRefreshRate(state == LauncherState.ALL_APPS || mDrawerLaunchInProgress);
++    }
++
++    private void finishDrawerLaunch() {
++        mDrawerLaunchInProgress = false;
++        updateDrawerRefreshRate(hasBeenResumed() && isInState(LauncherState.ALL_APPS));
++    }
++
++    private void updateDrawerRefreshRate(boolean enabled) {
++        // This experiment is specific to amethyst; leave other products untouched.
++        if (!"amethyst".equals(android.os.Build.DEVICE)) return;
++        android.view.WindowManager.LayoutParams attrs = getWindow().getAttributes();
++        if (!enabled) {
++            if (mDrawerOwnsMode) {
++                attrs.preferredDisplayModeId = mDrawerPreviousModeId;
++                getWindow().setAttributes(attrs);
++                mDrawerOwnsMode = false;
++            }
++            return;
++        }
++        android.view.Display display = getDisplay();
++        if (display == null) return;
++        android.view.Display.Mode current = display.getMode();
++        for (android.view.Display.Mode mode : display.getSupportedModes()) {
++            if (mode.getPhysicalWidth() == current.getPhysicalWidth()
++                    && mode.getPhysicalHeight() == current.getPhysicalHeight()
++                    && Math.abs(mode.getRefreshRate() - 90f) < 0.5f) {
++                if (!mDrawerOwnsMode) {
++                    mDrawerPreviousModeId = attrs.preferredDisplayModeId;
++                    mDrawerOwnsMode = true;
++                }
++                if (attrs.preferredDisplayModeId != mode.getModeId()) {
++                    attrs.preferredDisplayModeId = mode.getModeId();
++                    getWindow().setAttributes(attrs);
++                }
++                return;
++            }
++        }
++    }
++
+     @Override
+     public RunnableList startActivitySafely(View v, Intent intent, ItemInfo item) {
++        final boolean drawerLaunch = isInState(LauncherState.ALL_APPS);
++        if (drawerLaunch) {
++            mDrawerLaunchInProgress = true;
++            updateDrawerRefreshRate(true);
++        }
+         PredictionRowView<?> predictionRowView =
+                 getAppsView().getFloatingHeaderView().findFixedRowByType(PredictionRowView.class);
+         // Pause the prediction row updates until the transition (if it exists) ends.
+         predictionRowView.setPredictionUiUpdatePaused(true);
+-        RunnableList result = super.startActivitySafely(v, intent, item);
++        RunnableList result;
++        try {
++            result = super.startActivitySafely(v, intent, item);
++        } catch (RuntimeException e) {
++            if (drawerLaunch) finishDrawerLaunch();
++            throw e;
++        }
++        if (drawerLaunch) {
++            if (result == null) {
++                finishDrawerLaunch();
++            } else {
++                result.add(this::finishDrawerLaunch);
++            }
++        }
+         if (result == null) {
+             predictionRowView.setPredictionUiUpdatePaused(false);
+         } else {
+@@ -645,6 +710,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+ 
+     @Override
+     public void onDestroy() {
++        mDrawerLaunchInProgress = false;
++        updateDrawerRefreshRate(false);
+         if (mAppTransitionManager != null) {
+             mAppTransitionManager.onActivityDestroyed();
+         }
+@@ -678,6 +745,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     @Override
+     public void onStateSetEnd(LauncherState state) {
+         super.onStateSetEnd(state);
++        updateDrawerRefreshRate(state == LauncherState.ALL_APPS || mDrawerLaunchInProgress);
+         handlePendingActivityRequest();
+ 
+         switch (state.ordinal) {
+@@ -894,6 +962,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     @Override
+     protected void onResume() {
+         super.onResume();
++        updateDrawerRefreshRate(isInState(LauncherState.ALL_APPS));
+ 
+         if (mLauncherUnfoldAnimationController != null) {
+             mLauncherUnfoldAnimationController.onResume();
+@@ -931,6 +1000,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+ 
+     @Override
+     protected void onStop() {
++        mDrawerLaunchInProgress = false;
++        updateDrawerRefreshRate(false);
+         super.onStop();
+         TaskbarInteractor ti = mTaskbarInteractor;
+         if (ti != null) {
+-- 
+2.43.0
+
