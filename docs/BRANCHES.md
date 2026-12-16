@@ -1,5 +1,11 @@
 # Ramas del árbol y pendientes
 
+> **Actualización 2026-12-16:** las secciones antiguas de este documento describen
+> el RC de noviembre, no el objetivo activo. LOS 24 / Android 17 se trabaja en
+> `exp/miuicamera-bluedmc` con kernel OSS y UDFPS conservado. El arreglo portable
+> del cajón/apertura vive en Launcher3: véase [LAUNCHER-DRAWER-90HZ](LAUNCHER-DRAWER-90HZ.md).
+> No aplicar el parche automáticamente a Android 16 ni sustituir ramas limpias.
+
 Estado de este documento: rama `amethyst-23.2-rc1` (candidato de publicación 1,
 23 de noviembre de 2026). El árbol estable para compilar y probar es esa rama:
 une el power HAL `libperfmgr`, los ajustes de pantalla y las correcciones de
