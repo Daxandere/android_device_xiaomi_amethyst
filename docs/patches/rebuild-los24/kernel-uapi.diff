@@ -1,0 +1,9 @@
+diff --git a/arch/arm64/configs/vendor/amethyst_standalone.config b/arch/arm64/configs/vendor/amethyst_standalone.config
+index 6a741e6e4..3b3a3e59e 100644
+--- a/arch/arm64/configs/vendor/amethyst_standalone.config
++++ b/arch/arm64/configs/vendor/amethyst_standalone.config
+@@ -8,3 +8,4 @@
+ # (system_dlkm) must be signed by this kernel's key: unsigned copies cannot
+ # export GKI protected symbols (rfkill, bluetooth, libarc4, ...).
+ CONFIG_MODULE_SIG_ALL=y
++# CONFIG_UAPI_HEADER_TEST is not set
