@@ -1,5 +1,27 @@
 # Amethyst: cajón a 90 Hz y apertura con límite temporal
 
+## Versión vigente: v3, 16 de diciembre
+
+El usuario confirma la v3 como «perfecto». Sustituye el comportamiento descrito
+en las secciones históricas siguientes: **no limita permanentemente el cajón**.
+Con blur habilitado, limita el display a90 durante1000ms al lanzar una app
+desde ALL_APPS, y durante1000ms al reanudarse Launcher tras pausa si vuelve a
+ALL_APPS. No genera un nuevo voto al volver a Home. Al deshabilitar blur,
+retira los votos; sin blur no solicita ninguno. Usa WindowManager y su listener.
+El retorno se detecta en onResume: no predice el destino desde la app ni
+garantiza cubrir el primer frame del cierre. Es validación de uso del usuario,
+no nueva medición Perfetto. La variante intermedia v2 de espera500ms se retiró.
+
+Rama `exp/amethyst-drawer-return`, HEAD `1e5700bb9b`; build correcto08:27.
+APK SHA256 `d7ef02ca6bc6567dd7cd18e236465dc308a24235bdb474987a4e9b3b9ec2e559`.
+Serie **completa** `patches/launcher-drawer-90hz/launcher-v3-complete.patch`,
+base `cdbaf5ab58de2cd776730e69ce782831026eaf3d`. Aplicar con git am sobre esa base;
+no sumar los dos parches antiguos porque ya están contenidos en la serie.
+Para otras ROMs adaptar y validar, no asumir aplicación directa.
+Bundle con historial y APKs original/v2/v3 conservados localmente en builds.
+
+## Referencia histórica v1 (no aplicar como comportamiento vigente)
+
 ## Resultado y alcance
 
 Validado por el usuario en LineageOS 24 / Android 17, amethyst Global, kernel
