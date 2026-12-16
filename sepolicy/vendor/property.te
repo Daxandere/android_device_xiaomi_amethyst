@@ -23,3 +23,6 @@ vendor_public_prop(vendor_sno_prop)
 vendor_public_prop(vendor_miui_region_prop)
 vendor_public_prop(vendor_miui_singlesim_prop)
 
+
+# Legacy camera properties referenced by the optional MiuiCamera port.
+vendor_public_prop(vendor_persist_camera_prop)
