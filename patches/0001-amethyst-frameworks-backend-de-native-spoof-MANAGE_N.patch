@@ -1,0 +1,990 @@
+From 374cb4eade9159214af506c17c23a2fbb1dcac16 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 21:09:39 +0000
+Subject: [PATCH 1/2] amethyst: frameworks: backend de native spoof
+ (MANAGE_NATIVE_SPOOF)
+
+Change-Id: I375ba70f474e758dddfc9e71a024dadf9e4e209b
+---
+ core/java/android/app/ActivityThread.java     |   2 +
+ .../app/ApplicationPackageManager.java        |   5 +
+ .../android/internal/spoof/ISpoofManager.aidl |  15 +
+ .../android/internal/spoof/SpoofHooks.java    | 102 +++++
+ .../android/internal/spoof/SpoofProfile.aidl  |   8 +
+ .../android/internal/spoof/SpoofProfile.java  | 204 +++++++++
+ core/res/AndroidManifest.xml                  |   3 +
+ .../server/spoof/SpoofManagerService.java     | 386 ++++++++++++++++++
+ .../android/server/spoof/SpoofProfiles.java   | 128 ++++++
+ .../java/com/android/server/SystemServer.java |   7 +
+ 10 files changed, 860 insertions(+)
+ create mode 100644 core/java/com/android/internal/spoof/ISpoofManager.aidl
+ create mode 100644 core/java/com/android/internal/spoof/SpoofHooks.java
+ create mode 100644 core/java/com/android/internal/spoof/SpoofProfile.aidl
+ create mode 100644 core/java/com/android/internal/spoof/SpoofProfile.java
+ create mode 100644 services/core/java/com/android/server/spoof/SpoofManagerService.java
+ create mode 100644 services/core/java/com/android/server/spoof/SpoofProfiles.java
+
+diff --git a/core/java/android/app/ActivityThread.java b/core/java/android/app/ActivityThread.java
+index b7d9f653023e..43ca0a10107f 100644
+--- a/core/java/android/app/ActivityThread.java
++++ b/core/java/android/app/ActivityThread.java
+@@ -249,6 +249,7 @@ import com.android.internal.annotations.VisibleForTesting;
+ import com.android.internal.app.IVoiceInteractor;
+ import com.android.internal.content.ReferrerIntent;
+ import com.android.internal.os.ApplicationSharedMemory;
++import com.android.internal.spoof.SpoofHooks;
+ import com.android.internal.os.BackgroundThread;
+ import com.android.internal.os.BinderCallsStats;
+ import com.android.internal.os.BinderInternal;
+@@ -8003,6 +8004,7 @@ public final class ActivityThread extends ClientTransactionHandler
+         initZipPathValidatorCallback();
+ 
+         mBoundApplication = data;
++        SpoofHooks.onBindApplication(data.appInfo.packageName);
+         mConfigurationController.setConfiguration(data.config);
+         mConfigurationController.setCompatConfiguration(data.config);
+         mConfiguration = mConfigurationController.getConfiguration();
+diff --git a/core/java/android/app/ApplicationPackageManager.java b/core/java/android/app/ApplicationPackageManager.java
+index cfa0fb68ac73..70e532a0a6d3 100644
+--- a/core/java/android/app/ApplicationPackageManager.java
++++ b/core/java/android/app/ApplicationPackageManager.java
+@@ -144,6 +144,7 @@ import com.android.internal.annotations.VisibleForTesting;
+ import com.android.internal.os.ApplicationSharedMemory;
+ import com.android.internal.os.SomeArgs;
+ import com.android.internal.pm.RoSystemFeatures;
++import com.android.internal.spoof.SpoofHooks;
+ import com.android.internal.util.UserIcons;
+ 
+ import dalvik.system.VMRuntime;
+@@ -848,6 +849,10 @@ public class ApplicationPackageManager extends PackageManager {
+         //    * IPC-retrieved system features (lazily cached, requires per-feature IPC)
+         // TODO(b/375000483): Refactor all of this logic, including flag queries, into
+         // the SystemFeaturesCache class after initial rollout and validation.
++        Boolean spoofed = SpoofHooks.hasFeatureOverride(name, version);
++        if (spoofed != null) {
++            return spoofed;
++        }
+         Boolean maybeHasSystemFeature = RoSystemFeatures.maybeHasFeature(name, version);
+         if (maybeHasSystemFeature != null) {
+             return maybeHasSystemFeature;
+diff --git a/core/java/com/android/internal/spoof/ISpoofManager.aidl b/core/java/com/android/internal/spoof/ISpoofManager.aidl
+new file mode 100644
+index 000000000000..032276a4fc48
+--- /dev/null
++++ b/core/java/com/android/internal/spoof/ISpoofManager.aidl
+@@ -0,0 +1,15 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++package com.android.internal.spoof;
++import com.android.internal.spoof.SpoofProfile;
++
++/** @hide */
++interface ISpoofManager {
++    @nullable SpoofProfile getMyProfile();
++    List<SpoofProfile> getAdminState();
++    boolean setProfileEnabled(String packageName, String profileId, boolean enabled);
++    boolean getGroupEnabled(String group);
++    boolean setGroupEnabled(String group, boolean enabled);
++}
+diff --git a/core/java/com/android/internal/spoof/SpoofHooks.java b/core/java/com/android/internal/spoof/SpoofHooks.java
+new file mode 100644
+index 000000000000..f607d8c74030
+--- /dev/null
++++ b/core/java/com/android/internal/spoof/SpoofHooks.java
+@@ -0,0 +1,102 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++package com.android.internal.spoof;
++
++import android.os.Build;
++import android.os.IBinder;
++import android.os.Process;
++import android.os.ServiceManager;
++import android.os.UserHandle;
++import android.util.ArrayMap;
++import android.util.Log;
++import java.lang.reflect.Field;
++import java.util.Arrays;
++import java.util.Collections;
++import java.util.HashSet;
++import java.util.Map;
++import java.util.Set;
++import java.util.concurrent.atomic.AtomicBoolean;
++
++/** @hide */
++public final class SpoofHooks {
++    private static final String TAG = "SpoofHooks";
++    private static final AtomicBoolean sInitialized = new AtomicBoolean();
++    private static final Set<String> BUILD_KEYS = Collections.unmodifiableSet(new HashSet<>(
++            Arrays.asList("BRAND", "MANUFACTURER", "DEVICE", "PRODUCT", "MODEL", "HARDWARE",
++                    "BOARD", "ID", "FINGERPRINT", "TYPE", "TAGS", "DISPLAY")));
++
++    private static volatile boolean sActive;
++    private static volatile Map<String, Integer> sForced = Collections.emptyMap();
++    private static volatile Set<String> sBlocked = Collections.emptySet();
++
++    private SpoofHooks() {}
++
++    public static void onBindApplication(String packageName) {
++        if (packageName == null || UserHandle.getAppId(Process.myUid()) < Process.FIRST_APPLICATION_UID
++                || Process.isIsolated() || !sInitialized.compareAndSet(false, true)) {
++            return;
++        }
++        try {
++            IBinder binder = ServiceManager.getService("spoof_manager");
++            if (binder == null) {
++                return;
++            }
++            SpoofProfile profile = ISpoofManager.Stub.asInterface(binder).getMyProfile();
++            if (profile == null || !profile.isEnabled()
++                    || !packageName.equals(profile.getPackageName())) {
++                return;
++            }
++
++            String[] keys = profile.getBuildKeys();
++            String[] values = profile.getBuildValues();
++            for (int i = 0; i < keys.length; i++) {
++                if (!BUILD_KEYS.contains(keys[i])) {
++                    continue;
++                }
++                try {
++                    Field field = Build.class.getDeclaredField(keys[i]);
++                    if (field.getType() != String.class) {
++                        Log.w(TAG, "Cannot modify Build." + keys[i]);
++                        continue;
++                    }
++                    // ART permits reflective writes to static final fields after setAccessible(true);
++                    // this common technique still needs validation on-device. Readers that inline a
++                    // compile-time constant will not observe a changed value. Build fields here are
++                    // initialized at runtime via getString(), not string literals, so they are not
++                    // compile-time constants.
++                    field.setAccessible(true);
++                    field.set(null, values[i]);
++                } catch (ReflectiveOperationException | SecurityException e) {
++                    Log.w(TAG, "Cannot modify Build." + keys[i], e);
++                }
++            }
++            // Build.FINGERPRINT also has SystemProperties-based getters (ro.build.fingerprint);
++            // properties are intentionally untouched.
++            ArrayMap<String, Integer> forced = new ArrayMap<>();
++            String[] features = profile.getForcedFeatures();
++            int[] versions = profile.getForcedFeatureVersions();
++            for (int i = 0; i < features.length; i++) {
++                forced.put(features[i], versions[i]);
++            }
++            sForced = Collections.unmodifiableMap(forced);
++            sBlocked = Collections.unmodifiableSet(
++                    new HashSet<>(Arrays.asList(profile.getBlockedFeatures())));
++            sActive = true;
++        } catch (Exception e) {
++            Log.w(TAG, "Unable to initialize native spoof profile", e);
++        }
++    }
++
++    public static Boolean hasFeatureOverride(String name, int version) {
++        if (!sActive) {
++            return null;
++        }
++        if (sBlocked.contains(name)) {
++            return Boolean.FALSE;
++        }
++        Integer forcedVersion = sForced.get(name);
++        return forcedVersion != null && version <= forcedVersion ? Boolean.TRUE : null;
++    }
++}
+diff --git a/core/java/com/android/internal/spoof/SpoofProfile.aidl b/core/java/com/android/internal/spoof/SpoofProfile.aidl
+new file mode 100644
+index 000000000000..c592ee9b9bcd
+--- /dev/null
++++ b/core/java/com/android/internal/spoof/SpoofProfile.aidl
+@@ -0,0 +1,8 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++package com.android.internal.spoof;
++
++/** @hide */
++parcelable SpoofProfile;
+diff --git a/core/java/com/android/internal/spoof/SpoofProfile.java b/core/java/com/android/internal/spoof/SpoofProfile.java
+new file mode 100644
+index 000000000000..f469de645504
+--- /dev/null
++++ b/core/java/com/android/internal/spoof/SpoofProfile.java
+@@ -0,0 +1,204 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++package com.android.internal.spoof;
++
++import android.os.BadParcelableException;
++import android.os.Parcel;
++import android.os.Parcelable;
++
++/** @hide */
++public final class SpoofProfile implements Parcelable {
++    private static final int MAX_ENTRIES = 64;
++    private static final int MAX_STRING_LENGTH = 256;
++
++    private final String mPackageName;
++    private final String mProfileId;
++    private final boolean mEnabled;
++    private final String[] mBuildKeys;
++    private final String[] mBuildValues;
++    private final String[] mForcedFeatures;
++    private final int[] mForcedFeatureVersions;
++    private final String[] mBlockedFeatures;
++
++    public SpoofProfile(String packageName, String profileId, boolean enabled, String[] buildKeys,
++            String[] buildValues, String[] forcedFeatures, int[] forcedFeatureVersions,
++            String[] blockedFeatures) {
++        mPackageName = checked(packageName);
++        mProfileId = checked(profileId);
++        mEnabled = enabled;
++        mBuildKeys = strings(buildKeys);
++        mBuildValues = strings(buildValues);
++        mForcedFeatures = strings(forcedFeatures);
++        mForcedFeatureVersions = forcedFeatureVersions == null
++                ? new int[0] : forcedFeatureVersions.clone();
++        mBlockedFeatures = strings(blockedFeatures);
++        validate();
++    }
++
++    private static String checked(String value) {
++        if (value == null || value.length() > MAX_STRING_LENGTH) {
++            throw new IllegalArgumentException("invalid string");
++        }
++        return value;
++    }
++
++    private static String[] strings(String[] values) {
++        if (values == null) {
++            return new String[0];
++        }
++        if (values.length > MAX_ENTRIES) {
++            throw new IllegalArgumentException("too many entries");
++        }
++        String[] copy = values.clone();
++        for (String value : copy) {
++            checked(value);
++        }
++        return copy;
++    }
++
++    private static void checkParcelLength(int length) {
++        if (length < 0 || length > MAX_ENTRIES) {
++            throw new BadParcelableException("invalid array length: " + length);
++        }
++    }
++
++    private static String[] readStrings(Parcel in) {
++        int length = in.readInt();
++        checkParcelLength(length);
++        String[] values = new String[length];
++        for (int i = 0; i < length; i++) {
++            values[i] = in.readString();
++        }
++        return values;
++    }
++
++    private static int[] readInts(Parcel in) {
++        int length = in.readInt();
++        checkParcelLength(length);
++        int[] values = new int[length];
++        for (int i = 0; i < length; i++) {
++            values[i] = in.readInt();
++        }
++        return values;
++    }
++
++    private static void writeStrings(Parcel out, String[] values) {
++        out.writeInt(values.length);
++        for (String value : values) {
++            out.writeString(value);
++        }
++    }
++
++    private static void writeInts(Parcel out, int[] values) {
++        out.writeInt(values.length);
++        for (int value : values) {
++            out.writeInt(value);
++        }
++    }
++
++    private void validate() {
++        if (mBuildKeys.length > MAX_ENTRIES || mBuildValues.length > MAX_ENTRIES
++                || mForcedFeatures.length > MAX_ENTRIES
++                || mForcedFeatureVersions.length > MAX_ENTRIES
++                || mBlockedFeatures.length > MAX_ENTRIES) {
++            throw new IllegalArgumentException("too many entries");
++        }
++        if (mBuildKeys.length != mBuildValues.length
++                || mForcedFeatures.length != mForcedFeatureVersions.length) {
++            throw new IllegalArgumentException("inconsistent arrays");
++        }
++    }
++
++    private SpoofProfile(Parcel in) {
++        mPackageName = in.readString();
++        mProfileId = in.readString();
++        mEnabled = in.readInt() != 0;
++        mBuildKeys = readStrings(in);
++        mBuildValues = readStrings(in);
++        mForcedFeatures = readStrings(in);
++        mForcedFeatureVersions = readInts(in);
++        mBlockedFeatures = readStrings(in);
++        try {
++            checked(mPackageName);
++            checked(mProfileId);
++            for (String value : mBuildKeys) {
++                checked(value);
++            }
++            for (String value : mBuildValues) {
++                checked(value);
++            }
++            for (String value : mForcedFeatures) {
++                checked(value);
++            }
++            for (String value : mBlockedFeatures) {
++                checked(value);
++            }
++            validate();
++        } catch (IllegalArgumentException e) {
++            throw new BadParcelableException(e);
++        }
++    }
++
++    public String getPackageName() {
++        return mPackageName;
++    }
++
++    public String getProfileId() {
++        return mProfileId;
++    }
++
++    public boolean isEnabled() {
++        return mEnabled;
++    }
++
++    public String[] getBuildKeys() {
++        return mBuildKeys.clone();
++    }
++
++    public String[] getBuildValues() {
++        return mBuildValues.clone();
++    }
++
++    public String[] getForcedFeatures() {
++        return mForcedFeatures.clone();
++    }
++
++    public int[] getForcedFeatureVersions() {
++        return mForcedFeatureVersions.clone();
++    }
++
++    public String[] getBlockedFeatures() {
++        return mBlockedFeatures.clone();
++    }
++
++    @Override
++    public void writeToParcel(Parcel out, int flags) {
++        out.writeString(mPackageName);
++        out.writeString(mProfileId);
++        out.writeInt(mEnabled ? 1 : 0);
++        writeStrings(out, mBuildKeys);
++        writeStrings(out, mBuildValues);
++        writeStrings(out, mForcedFeatures);
++        writeInts(out, mForcedFeatureVersions);
++        writeStrings(out, mBlockedFeatures);
++    }
++
++    @Override
++    public int describeContents() {
++        return 0;
++    }
++
++    public static final Creator<SpoofProfile> CREATOR = new Creator<SpoofProfile>() {
++        @Override
++        public SpoofProfile createFromParcel(Parcel in) {
++            return new SpoofProfile(in);
++        }
++
++        @Override
++        public SpoofProfile[] newArray(int size) {
++            return new SpoofProfile[size];
++        }
++    };
++}
+diff --git a/core/res/AndroidManifest.xml b/core/res/AndroidManifest.xml
+index 721e53088722..be0e1beb609b 100644
+--- a/core/res/AndroidManifest.xml
++++ b/core/res/AndroidManifest.xml
+@@ -1187,6 +1187,9 @@
+     <permission android:name="android.permission.MANAGE_GLOBAL_PICTURE_QUALITY_SERVICE"
+                 android:protectionLevel="signature|privileged|vendorPrivileged"
+                 android:featureFlag="android.media.tv.flags.media_quality_fw"/>
++    <!-- @hide Allows signature-authorized management of native spoof profiles. -->
++    <permission android:name="com.android.internal.spoof.permission.MANAGE_NATIVE_SPOOF"
++        android:protectionLevel="signature" />
+ 
+     <!-- Allows an application to act as Private Compute Services, which allows
+          the application to communicate with Private Compute Core components.
+diff --git a/services/core/java/com/android/server/spoof/SpoofManagerService.java b/services/core/java/com/android/server/spoof/SpoofManagerService.java
+new file mode 100644
+index 000000000000..78d81c2caf28
+--- /dev/null
++++ b/services/core/java/com/android/server/spoof/SpoofManagerService.java
+@@ -0,0 +1,386 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++package com.android.server.spoof;
++
++import android.app.ActivityManager;
++import android.content.Context;
++import android.content.pm.PackageManager;
++import android.os.Binder;
++import android.os.Environment;
++import android.os.Process;
++import android.os.UserHandle;
++import android.util.ArrayMap;
++import android.util.Log;
++import android.util.SparseArray;
++
++import com.android.internal.spoof.ISpoofManager;
++import com.android.internal.spoof.SpoofProfile;
++import com.android.server.SystemService;
++
++import org.json.JSONObject;
++
++import java.io.File;
++import java.io.FileOutputStream;
++import java.nio.file.Files;
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.StandardCopyOption;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Map;
++import java.util.regex.Pattern;
++
++/** Per-user, opt-in profile state service. */
++public final class SpoofManagerService extends SystemService {
++    public static final String SERVICE_NAME = "spoof_manager";
++    public static final String ADMIN_PACKAGE = "org.lineageos.amethyst.spoofcontrol";
++    public static final String PERMISSION = "com.android.internal.spoof.permission.MANAGE_NATIVE_SPOOF";
++    private static final String TAG = "SpoofManagerService";
++    private static final Pattern PACKAGE_PATTERN = Pattern.compile(
++            "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$");
++    private static final String[] DENIED_PACKAGES = {"android", "com.google.android.gms",
++            "com.google.android.gsf", "com.android.vending"};
++    private final Object mLock = new Object();
++    private final SparseArray<Map<String, State>> mUsers = new SparseArray<>();
++    private final SparseArray<Map<String, Boolean>> mGroups = new SparseArray<>();
++    private final SparseArray<Boolean> mCorruptUsers = new SparseArray<>();
++
++    private static final class State {
++        final String profile;
++        final boolean enabled;
++        State(String profile, boolean enabled) {
++            this.profile = profile;
++            this.enabled = enabled;
++        }
++    }
++
++    public SpoofManagerService(Context context) {
++        super(context);
++    }
++
++    @Override public void onStart() {
++        publishBinderService(SERVICE_NAME, new BinderService());
++    }
++
++    @Override
++    public void onUserStopped(TargetUser user) {
++        synchronized (mLock) {
++            mUsers.remove(user.getUserIdentifier());
++            mGroups.remove(user.getUserIdentifier());
++            mCorruptUsers.remove(user.getUserIdentifier());
++        }
++    }
++
++    private File configFile(int userId) {
++        return new File(Environment.getUserSystemDirectory(userId), "spoof_config.json");
++    }
++
++    // Caller holds mLock. I/O errors are not cached; invalid JSON/configuration is.
++    // Callers must never invoke PM, AM, or Binder while holding this lock.
++    private Map<String, State> loadLocked(int userId) throws Exception {
++        Map<String, State> cached = mUsers.get(userId);
++        if (cached != null) {
++            if (mGroups.get(userId) == null) mGroups.put(userId, new ArrayMap<>());
++            return cached;
++        }
++        File file = configFile(userId);
++        if (!file.exists()) {
++            Map<String, State> empty = new ArrayMap<>();
++            mUsers.put(userId, empty);
++            mGroups.put(userId, new ArrayMap<>());
++            return empty;
++        }
++        byte[] data = Files.readAllBytes(file.toPath());
++        try {
++            JSONObject root = new JSONObject(new String(data, StandardCharsets.UTF_8));
++            if (root.optInt("version", -1) != 1) {
++                throw new IllegalArgumentException("version");
++            }
++            JSONObject profiles = root.getJSONObject("profiles");
++            Map<String, State> loaded = new ArrayMap<>();
++            java.util.Iterator<String> packages = profiles.keys();
++            while (packages.hasNext()) {
++                String pkg = packages.next();
++                JSONObject entry = profiles.getJSONObject(pkg);
++                String id = entry.getString("profile");
++                if (SpoofProfiles.get(id) != null
++                        && pkg.equals(SpoofProfiles.getPackageFor(id))) {
++                    loaded.put(pkg, new State(id, entry.getBoolean("enabled")));
++                }
++            }
++            Map<String, Boolean> groupStates = new ArrayMap<>();
++            JSONObject groups = root.optJSONObject("groups");
++            if (groups != null) {
++                java.util.Iterator<String> names = groups.keys();
++                while (names.hasNext()) {
++                    String group = names.next();
++                    if (SpoofProfiles.isKnownGroup(group))
++                        groupStates.put(group, groups.getBoolean(group));
++                }
++            }
++            mUsers.put(userId, loaded);
++            mGroups.put(userId, groupStates);
++            return loaded;
++        } catch (org.json.JSONException | IllegalArgumentException e) {
++            Log.w(TAG, "Ignoring corrupt spoof configuration for user " + userId, e);
++            mCorruptUsers.put(userId, true);
++            Map<String, State> emptyStates = new ArrayMap<>();
++            mUsers.put(userId, emptyStates);
++            mGroups.put(userId, new ArrayMap<>());
++            return emptyStates;
++        }
++    }
++
++    private boolean writeLocked(int userId, Map<String, State> states,
++            Map<String, Boolean> groupStates) throws Exception {
++        File dir = Environment.getUserSystemDirectory(userId);
++        if (!dir.isDirectory()) return false;
++        JSONObject profiles = new JSONObject();
++        for (Map.Entry<String, State> item : states.entrySet()) {
++            JSONObject value = new JSONObject();
++            value.put("enabled", item.getValue().enabled);
++            value.put("profile", item.getValue().profile);
++            profiles.put(item.getKey(), value);
++        }
++        JSONObject groups = new JSONObject();
++        for (Map.Entry<String, Boolean> item : groupStates.entrySet())
++            groups.put(item.getKey(), item.getValue());
++        JSONObject root = new JSONObject();
++        root.put("version", 1);
++        root.put("profiles", profiles);
++        root.put("groups", groups);
++        File target = configFile(userId);
++        File temp = new File(dir, "spoof_config.json.tmp");
++        File backupTemp = new File(dir, "spoof_config.json.corrupt.tmp");
++        try (FileOutputStream out = new FileOutputStream(temp)) {
++            out.write(root.toString().getBytes(StandardCharsets.UTF_8));
++            out.getFD().sync();
++        }
++        if (android.os.FileUtils.setPermissions(temp.getPath(), 0600, -1, -1) != 0) {
++            temp.delete();
++            return false;
++        }
++        // Preserve corrupt input by copying it before replacing the active file.
++        if (Boolean.TRUE.equals(mCorruptUsers.get(userId)) && target.exists()) {
++            try (FileOutputStream out = new FileOutputStream(backupTemp)) {
++                Files.copy(target.toPath(), out);
++                out.getFD().sync();
++            } catch (IOException e) {
++                temp.delete();
++                backupTemp.delete();
++                return false;
++            }
++            if (android.os.FileUtils.setPermissions(backupTemp.getPath(), 0600, -1, -1) != 0) {
++                temp.delete();
++                backupTemp.delete();
++                return false;
++            }
++            try {
++                File corrupt = new File(dir, "spoof_config.json.corrupt");
++                Files.move(backupTemp.toPath(), corrupt.toPath(), StandardCopyOption.ATOMIC_MOVE,
++                        StandardCopyOption.REPLACE_EXISTING);
++            } catch (IOException e) {
++                temp.delete();
++                backupTemp.delete();
++                return false;
++            }
++        }
++        try {
++            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE,
++                    StandardCopyOption.REPLACE_EXISTING);
++        } catch (IOException e) {
++            temp.delete(); // Best effort; do not leave a partially written configuration behind.
++            throw e;
++        }
++        mCorruptUsers.remove(userId);
++        return true;
++    }
++
++    private int[] requireAdmin() {
++        int uid = Binder.getCallingUid();
++        int pid = Binder.getCallingPid();
++        getContext().enforcePermission(PERMISSION, pid, uid, "manage native spoof");
++        int userId = UserHandle.getUserId(uid);
++        // Validate the binder identity before dropping it; otherwise PM sees system_server.
++        String[] packages;
++        android.content.pm.PackageInfo adminInfo;
++        try {
++            packages = getContext().getPackageManager().getPackagesForUid(uid);
++            if (packages == null || packages.length != 1 || !ADMIN_PACKAGE.equals(packages[0])) {
++                throw new SecurityException("caller is not the dedicated spoof admin");
++            }
++            adminInfo = getContext().getPackageManager().getPackageInfoAsUser(ADMIN_PACKAGE,
++                    PackageManager.MATCH_DISABLED_COMPONENTS, userId);
++        } catch (PackageManager.NameNotFoundException e) {
++            throw new SecurityException("admin package unavailable", e);
++        }
++        if (adminInfo.sharedUserId != null) {
++            throw new SecurityException("admin package unavailable or shared UID");
++        }
++        return new int[] {uid, userId};
++    }
++
++    private final class BinderService extends ISpoofManager.Stub {
++        @Override public SpoofProfile getMyProfile() {
++            final int uid = Binder.getCallingUid();
++            final int userId = UserHandle.getUserId(uid);
++            try {
++                if (UserHandle.getAppId(uid) < Process.FIRST_APPLICATION_UID
++                        || Process.isIsolated(uid)) {
++                    return null;
++                }
++                synchronized (mLock) {
++                    boolean enabled = false;
++                    for (State state : loadLocked(userId).values()) {
++                        enabled |= state.enabled;
++                    }
++                    Map<String, Boolean> groups = mGroups.get(userId);
++                    if (groups != null) for (Boolean value : groups.values()) enabled |= Boolean.TRUE.equals(value);
++                    if (!enabled) return null;
++                }
++                String[] packages;
++                android.content.pm.PackageInfo info;
++                long token = Binder.clearCallingIdentity();
++                try {
++                    packages = getContext().getPackageManager().getPackagesForUid(uid);
++                    if (packages == null || packages.length != 1) return null;
++                    info = getContext().getPackageManager().getPackageInfoAsUser(
++                            packages[0], PackageManager.MATCH_DISABLED_COMPONENTS, userId);
++                } catch (PackageManager.NameNotFoundException e) {
++                    return null;
++                } finally { Binder.restoreCallingIdentity(token); }
++                if (info.sharedUserId != null) return null;
++                synchronized (mLock) {
++                    Map<String, Boolean> groupStates = mGroups.get(userId);
++                    if (groupStates != null) {
++                        for (String group : new String[] {SpoofProfiles.GAME_PROPS,
++                                SpoofProfiles.GOOGLE_FEATURES}) {
++                            if (Boolean.TRUE.equals(groupStates.get(group))
++                                    && SpoofProfiles.packagesForGroup(group).contains(packages[0])) {
++                                return SpoofProfiles.groupProfile(group, packages[0]);
++                            }
++                        }
++                    }
++                    State state = loadLocked(userId).get(packages[0]);
++                    if (state == null || !state.enabled
++                            || SpoofProfiles.get(state.profile) == null) {
++                        return null;
++                    }
++                    return SpoofProfiles.get(state.profile).toProfile(true);
++                }
++            } catch (Exception e) {
++                Log.w(TAG, "Unable to resolve caller profile", e);
++                return null;
++            }
++        }
++
++        @Override public List<SpoofProfile> getAdminState() {
++            int[] caller = requireAdmin();
++            List<SpoofProfile> result = new ArrayList<>();
++            synchronized (mLock) {
++                try {
++                    Map<String, State> states = loadLocked(caller[1]);
++                    for (SpoofProfiles.ProfileDef def : SpoofProfiles.all()) {
++                        State state = states.get(def.packageName);
++                        result.add(def.toProfile(state != null && state.enabled
++                                && def.id.equals(state.profile)));
++                    }
++                } catch (Exception e) {
++                    throw new IllegalStateException("Cannot load spoof state", e);
++                }
++            }
++            return result;
++        }
++
++        @Override public boolean setProfileEnabled(String packageName, String profileId, boolean enabled) {
++            int[] caller = requireAdmin();
++            if (packageName == null || packageName.length() > 255
++                    || !PACKAGE_PATTERN.matcher(packageName).matches()) {
++                return false;
++            }
++            SpoofProfiles.ProfileDef def = SpoofProfiles.get(profileId);
++            if (def == null || !def.packageName.equals(packageName)
++                    || isDenied(packageName)) {
++                return false;
++            }
++            boolean changed;
++            synchronized (mLock) {
++                try {
++                    Map<String, State> current = loadLocked(caller[1]);
++                    State old = current.get(packageName);
++                    changed = old == null || !old.profile.equals(profileId)
++                            || old.enabled != enabled;
++                    if (!changed) return true;
++                    Map<String, State> updated = new ArrayMap<>(current.size());
++                    updated.putAll(current);
++                    updated.put(packageName, new State(profileId, enabled));
++                    if (!writeLocked(caller[1], updated, groupsFor(caller[1]))) return false;
++                    mUsers.put(caller[1], updated);
++                } catch (Exception e) {
++                    Log.e(TAG, "Cannot persist spoof state", e);
++                    return false;
++                }
++            }
++            long token = Binder.clearCallingIdentity();
++            try {
++                ActivityManager.getService().forceStopPackage(packageName, caller[1]);
++            }
++            catch (Exception e) {
++                Log.w(TAG, "force-stop failed after state change", e);
++            }
++            finally {
++                Binder.restoreCallingIdentity(token);
++            }
++            return true;
++        }
++
++        private Map<String, Boolean> groupsFor(int userId) {
++            Map<String, Boolean> groups = mGroups.get(userId);
++            return groups == null ? new ArrayMap<>() : groups;
++        }
++
++        @Override public boolean getGroupEnabled(String group) {
++            int[] caller = requireAdmin();
++            if (!SpoofProfiles.isKnownGroup(group)) throw new IllegalArgumentException("group");
++            synchronized (mLock) {
++                try {
++                    loadLocked(caller[1]);
++                    Map<String, Boolean> groups = mGroups.get(caller[1]);
++                    return groups != null && Boolean.TRUE.equals(groups.get(group));
++                } catch (Exception e) { throw new IllegalStateException("Cannot load group state", e); }
++            }
++        }
++
++        @Override public boolean setGroupEnabled(String group, boolean enabled) {
++            int[] caller = requireAdmin();
++            if (!SpoofProfiles.isKnownGroup(group)) return false;
++            synchronized (mLock) {
++                try {
++                    Map<String, State> states = loadLocked(caller[1]);
++                    Map<String, Boolean> current = groupsFor(caller[1]);
++                    if (Boolean.TRUE.equals(current.get(group)) == enabled) return true;
++                    Map<String, Boolean> updated = new ArrayMap<>(current.size());
++                    updated.putAll(current);
++                    updated.put(group, enabled);
++                    if (!writeLocked(caller[1], states, updated)) return false;
++                    mGroups.put(caller[1], updated);
++                } catch (Exception e) { Log.e(TAG, "Cannot persist group state", e); return false; }
++            }
++            long token = Binder.clearCallingIdentity();
++            try {
++                for (String pkg : SpoofProfiles.packagesForGroup(group))
++                    ActivityManager.getService().forceStopPackage(pkg, caller[1]);
++            } catch (Exception e) { Log.w(TAG, "group force-stop failed", e); }
++            finally { Binder.restoreCallingIdentity(token); }
++            return true;
++        }
++
++        private boolean isDenied(String pkg) {
++            if (pkg.startsWith("com.android.")) return true;
++            for (String denied : DENIED_PACKAGES) if (denied.equals(pkg)) return true;
++            return false;
++        }
++    }
++}
+diff --git a/services/core/java/com/android/server/spoof/SpoofProfiles.java b/services/core/java/com/android/server/spoof/SpoofProfiles.java
+new file mode 100644
+index 000000000000..332682e7c3c3
+--- /dev/null
++++ b/services/core/java/com/android/server/spoof/SpoofProfiles.java
+@@ -0,0 +1,128 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++package com.android.server.spoof;
++
++import com.android.internal.spoof.SpoofProfile;
++
++import java.util.Collection;
++import java.util.Collections;
++import java.util.LinkedHashMap;
++import java.util.Map;
++import java.util.Set;
++import java.util.HashSet;
++
++/** Built-in, immutable app identity profiles. */
++final class SpoofProfiles {
++    static final class ProfileDef {
++        final String id;
++        final String packageName;
++        private final String[] buildKeys;
++        private final String[] buildValues;
++        private final String[] forcedFeatures;
++        private final int[] featureVersions;
++        private final String[] blockedFeatures;
++
++        ProfileDef(String id, String packageName, String[] buildKeys, String[] buildValues,
++                String[] forcedFeatures, int[] featureVersions, String[] blockedFeatures) {
++            this.id = id;
++            this.packageName = packageName;
++            this.buildKeys = buildKeys.clone();
++            this.buildValues = buildValues.clone();
++            this.forcedFeatures = forcedFeatures.clone();
++            this.featureVersions = featureVersions.clone();
++            this.blockedFeatures = blockedFeatures.clone();
++        }
++
++        SpoofProfile toProfile(boolean enabled) {
++            return new SpoofProfile(packageName, id, enabled, buildKeys.clone(), buildValues.clone(),
++                    forcedFeatures.clone(), featureVersions.clone(), blockedFeatures.clone());
++        }
++    }
++
++    private static final Map<String, ProfileDef> PROFILES;
++    static final String GAME_PROPS = "game_props";
++    static final String GOOGLE_FEATURES = "google_features";
++    private static final Map<String, Set<String>> GROUP_PACKAGES;
++    static {
++        Map<String, ProfileDef> profiles = new LinkedHashMap<>();
++        ProfileDef pixelXl = new ProfileDef("pixel_xl", "com.google.android.apps.photos",
++                new String[] {"BRAND", "MANUFACTURER", "DEVICE", "PRODUCT", "MODEL",
++                        "HARDWARE", "BOARD", "ID", "FINGERPRINT", "TYPE", "TAGS"},
++                new String[] {"google", "Google", "marlin", "marlin", "Pixel XL", "marlin",
++                        "marlin", "QP1A.191005.007.A3",
++                        "google/marlin/marlin:10/QP1A.191005.007.A3/5972272:user/release-keys",
++                        "user", "release-keys"},
++                new String[] {
++                        "com.google.android.apps.photos.NEXUS_PRELOAD",
++                        "com.google.android.apps.photos.nexus_preload",
++                        "com.google.android.feature.PIXEL_EXPERIENCE",
++                        "com.google.android.feature.GOOGLE_BUILD",
++                        "com.google.android.feature.GOOGLE_EXPERIENCE"
++                },
++                new int[] {0, 0, 0, 0, 0},
++                new String[] {
++                        "com.google.android.apps.photos.PIXEL_2017_PRELOAD",
++                        "com.google.android.apps.photos.PIXEL_2018_PRELOAD",
++                        "com.google.android.apps.photos.PIXEL_2019_PRELOAD",
++                        "com.google.android.feature.PIXEL_2017_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2018_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2019_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2019_MIDYEAR_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2020_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2020_MIDYEAR_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2021_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2021_MIDYEAR_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2022_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2022_MIDYEAR_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2023_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2023_MIDYEAR_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2024_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2024_MIDYEAR_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2025_EXPERIENCE",
++                        "com.google.android.feature.PIXEL_2025_MIDYEAR_EXPERIENCE"
++                });
++        profiles.put(pixelXl.id, pixelXl);
++        PROFILES = Collections.unmodifiableMap(profiles);
++        Map<String, Set<String>> groups = new LinkedHashMap<>();
++        Set<String> games = new HashSet<>();
++        Collections.addAll(games, "com.activision.callofduty.shooter", "com.tencent.ig",
++                "com.mobile.legends", "com.supercell.brawlstars");
++        groups.put(GAME_PROPS, Collections.unmodifiableSet(games));
++        Set<String> google = new HashSet<>();
++        Collections.addAll(google, "com.google.android.apps.recorder", "com.google.android.keep",
++                "com.google.ar.lens");
++        groups.put(GOOGLE_FEATURES, Collections.unmodifiableSet(google));
++        GROUP_PACKAGES = Collections.unmodifiableMap(groups);
++    }
++
++    private SpoofProfiles() {}
++
++    static boolean isKnownProfile(String profileId) { return PROFILES.containsKey(profileId); }
++    static String getPackageFor(String profileId) {
++        ProfileDef def = get(profileId);
++        return def == null ? null : def.packageName;
++    }
++    static ProfileDef get(String profileId) { return PROFILES.get(profileId); }
++    static Collection<ProfileDef> all() { return PROFILES.values(); }
++    static boolean isKnownGroup(String group) { return GROUP_PACKAGES.containsKey(group); }
++    static Set<String> packagesForGroup(String group) {
++        Set<String> packages = GROUP_PACKAGES.get(group);
++        return packages == null ? Collections.emptySet() : packages;
++    }
++    static SpoofProfile groupProfile(String group, String pkg) {
++        if (GAME_PROPS.equals(group)) return new ProfileDef("game_props", pkg,
++                new String[] {"BRAND", "MANUFACTURER", "DEVICE", "PRODUCT", "MODEL"},
++                new String[] {"asus", "asus", "ASUS_I006D", "WW_I006D", "ASUS_AI2201"},
++                new String[0], new int[0], new String[0]).toProfile(true);
++        if (GOOGLE_FEATURES.equals(group)) return new ProfileDef("google_features", pkg,
++                new String[] {"BRAND", "MANUFACTURER", "DEVICE", "PRODUCT", "MODEL",
++                        "FINGERPRINT", "HARDWARE", "BOARD", "ID", "TYPE", "TAGS"},
++                new String[] {"google", "Google", "caiman", "caiman", "Pixel 9 Pro",
++                        "google/caiman/caiman:15/AP3A.241105.008/12558722:user/release-keys",
++                        "caiman", "caiman", "AP3A.241105.008", "user", "release-keys"},
++                new String[0], new int[0], new String[0]).toProfile(true);
++        return null;
++    }
++}
+diff --git a/services/java/com/android/server/SystemServer.java b/services/java/com/android/server/SystemServer.java
+index 4bb406fc598d..92e34655ed85 100644
+--- a/services/java/com/android/server/SystemServer.java
++++ b/services/java/com/android/server/SystemServer.java
+@@ -283,6 +283,7 @@ import com.android.server.smartspace.SmartspaceManagerService;
+ import com.android.server.soundtrigger.SoundTriggerService;
+ import com.android.server.soundtrigger_middleware.SoundTriggerMiddlewareService;
+ import com.android.server.speech.SpeechRecognitionManagerService;
++import com.android.server.spoof.SpoofManagerService;
+ import com.android.server.stats.binder.BinderStatsConsumerService;
+ import com.android.server.stats.bootstrap.StatsBootstrapAtomService;
+ import com.android.server.stats.pull.StatsPullAtomService;
+@@ -1475,6 +1476,12 @@ public final class SystemServer implements Dumpable {
+         mSystemServiceManager.startService(SystemConfigService.class);
+         t.traceEnd();
+ 
++        if (SystemProperties.getBoolean("ro.amethyst.native_spoof", false)) {
++            t.traceBegin("StartSpoofManagerService");
++            mSystemServiceManager.startService(SpoofManagerService.class);
++            t.traceEnd();
++        }
++
+         t.traceBegin("StartBatteryService");
+         // Tracks the battery level.  Requires LightService.
+         mSystemServiceManager.startService(BatteryService.class);
+-- 
+2.43.0
+

@@ -1,0 +1,238 @@
+From 9cef1ee39bb8c1cfa8b67ddaf802f83ec301cb2d Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 21:09:39 +0000
+Subject: [PATCH 2/2] amethyst: SystemUI: QS a 90 Hz con MediaDataManager y
+ blur
+
+Change-Id: I938bbe9cd40dbb1ca89b03f7b9c40b9d4820e247
+---
+ ...ficationShadeWindowControllerImplTest.java |   3 +-
+ ...NotificationShadeWindowControllerImpl.java | 110 +++++++++++++++++-
+ .../keyguard/KeyguardViewMediatorTest.java    |   3 +-
+ .../android/systemui/wmshell/BubblesTest.java |   4 +-
+ 4 files changed, 113 insertions(+), 7 deletions(-)
+
+diff --git a/packages/SystemUI/multivalentTests/src/com/android/systemui/shade/NotificationShadeWindowControllerImplTest.java b/packages/SystemUI/multivalentTests/src/com/android/systemui/shade/NotificationShadeWindowControllerImplTest.java
+index 8712544961f8..e008a67cc4e8 100644
+--- a/packages/SystemUI/multivalentTests/src/com/android/systemui/shade/NotificationShadeWindowControllerImplTest.java
++++ b/packages/SystemUI/multivalentTests/src/com/android/systemui/shade/NotificationShadeWindowControllerImplTest.java
+@@ -180,7 +180,8 @@ public class NotificationShadeWindowControllerImplTest extends SysuiTestCase {
+                 mKosmos.getShadeLayoutParams(),
+                 mKosmos.getTopUiController(),
+                 mKosmos.getKeyguardSurfaceBehindInteractor(),
+-                mKosmos.getJavaAdapter());
++                mKosmos.getJavaAdapter(),
++                mKosmos.getMediaDataManager());
+         mNotificationShadeWindowController.setScrimsVisibilityListener((visibility) -> {});
+         mNotificationShadeWindowController.fetchWindowRootView();
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowControllerImpl.java b/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowControllerImpl.java
+index 25f87803e40a..5faf1733d8bc 100644
+--- a/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowControllerImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowControllerImpl.java
+@@ -38,6 +38,7 @@ import android.os.RemoteException;
+ import android.os.Trace;
+ import android.provider.Settings;
+ import android.util.Log;
++import android.view.CrossWindowBlurListeners;
+ import android.view.Display;
+ import android.view.IWindow;
+ import android.view.IWindowSession;
+@@ -62,6 +63,8 @@ import com.android.systemui.dump.DumpManager;
+ import com.android.systemui.dump.DumpsysTableLogger;
+ import com.android.systemui.keyguard.KeyguardViewMediator;
+ import com.android.systemui.keyguard.domain.interactor.KeyguardSurfaceBehindInteractor;
++import com.android.systemui.media.controls.domain.pipeline.MediaDataManager;
++import com.android.systemui.media.controls.shared.model.MediaData;
+ import com.android.systemui.plugins.statusbar.StatusBarStateController;
+ import com.android.systemui.plugins.statusbar.StatusBarStateController.StateListener;
+ import com.android.systemui.res.R;
+@@ -122,6 +125,39 @@ public class NotificationShadeWindowControllerImpl
+     private final long mLockScreenDisplayTimeout;
+     private final float mKeyguardPreferredRefreshRate; // takes precedence over max
+     private final float mKeyguardMaxRefreshRate;
++    private boolean mQsMediaBlurListenerRegistered;
++    private boolean mQsMediaListenerRegistered;
++    private final MediaDataManager mMediaDataManager;
++    private boolean mHasQsMedia;
++    private final Consumer<Boolean> mQsMediaBlurListener = this::onQsMediaBlurChanged;
++    private final MediaDataManager.Listener mQsMediaListener =
++            new MediaDataManager.Listener() {
++                @Override
++                public void onMediaDataLoaded(
++                        String key, String oldKey, MediaData data, boolean immediately) {
++                    mContext.getMainExecutor().execute(() -> updateQsMediaState(true));
++                }
++
++                @Override
++                public void onMediaDataRemoved(String key, boolean userInitiated) {
++                    mContext.getMainExecutor().execute(() -> updateQsMediaState(true));
++                }
++            };
++    private final View.OnAttachStateChangeListener mQsMediaAttachListener =
++            new View.OnAttachStateChangeListener() {
++                @Override
++                public void onViewAttachedToWindow(View view) {
++                    registerQsMediaBlurListener();
++                    registerQsMediaListener();
++                    updateQsMediaState(true);
++                }
++
++                @Override
++                public void onViewDetachedFromWindow(View view) {
++                    unregisterQsMediaBlurListener();
++                    unregisterQsMediaListener();
++                }
++            };
+     private final KeyguardViewMediator mKeyguardViewMediator;
+     private final KeyguardBypassController mKeyguardBypassController;
+     private final Executor mBackgroundExecutor;
+@@ -184,8 +220,10 @@ public class NotificationShadeWindowControllerImpl
+             @ShadeDisplayAware LayoutParams shadeWindowLayoutParams,
+             TopUiController topUiController,
+             KeyguardSurfaceBehindInteractor keyguardSurfaceBehindInteractor,
+-            JavaAdapter javaAdapter) {
++            JavaAdapter javaAdapter,
++            MediaDataManager mediaDataManager) {
+         mContext = context;
++        mMediaDataManager = mediaDataManager;
+         mWindowRootViewComponentFactory = windowRootViewComponentFactory;
+         mWindowManager = windowManager;
+         mActivityManager = activityManager;
+@@ -271,8 +309,10 @@ public class NotificationShadeWindowControllerImpl
+ 
+     @VisibleForTesting
+     void onShadeOrQsExpanded(Boolean isExpanded) {
+-        if (mCurrentState.shadeOrQsExpanded != isExpanded) {
+-            mCurrentState.shadeOrQsExpanded = isExpanded;
++        boolean changed = mCurrentState.shadeOrQsExpanded != isExpanded;
++        mCurrentState.shadeOrQsExpanded = isExpanded;
++        updateQsMediaState(false);
++        if (changed) {
+             apply(mCurrentState);
+ 
+             final IBinder token = mWindowRootView.getWindowToken();
+@@ -302,6 +342,52 @@ public class NotificationShadeWindowControllerImpl
+         }
+     }
+ 
++    private boolean isQsMedia90HzEnabled() {
++        return "true".equals(android.os.SystemProperties.get("ro.amethyst.qs_media_90hz"));
++    }
++
++    private void registerQsMediaBlurListener() {
++        if (!mQsMediaBlurListenerRegistered) {
++            CrossWindowBlurListeners.getInstance().addListener(
++                    mContext.getMainExecutor(), mQsMediaBlurListener);
++            mQsMediaBlurListenerRegistered = true;
++        }
++    }
++
++    private void unregisterQsMediaBlurListener() {
++        if (mQsMediaBlurListenerRegistered) {
++            CrossWindowBlurListeners.getInstance().removeListener(mQsMediaBlurListener);
++            mQsMediaBlurListenerRegistered = false;
++        }
++    }
++
++    private void onQsMediaBlurChanged(Boolean enabled) {
++        if (mWindowRootView != null && mLp != null && mHasQsMedia) {
++            apply(mCurrentState);
++        }
++    }
++
++    private void registerQsMediaListener() {
++        if (!mQsMediaListenerRegistered) {
++            mMediaDataManager.addListener(mQsMediaListener);
++            mQsMediaListenerRegistered = true;
++        }
++    }
++
++    private void unregisterQsMediaListener() {
++        if (mQsMediaListenerRegistered) {
++            mMediaDataManager.removeListener(mQsMediaListener);
++            mQsMediaListenerRegistered = false;
++        }
++    }
++
++    private void updateQsMediaState(boolean applyNow) {
++        mHasQsMedia = mMediaDataManager.hasAnyMedia();
++        if (applyNow && mQsMediaListenerRegistered && mWindowRootView != null && mLp != null) {
++            apply(mCurrentState);
++        }
++    }
++
+     private boolean shouldEnableKeyguardScreenRotation() {
+         boolean enableAccelerometerRotation =
+                 Settings.System.getInt(mContext.getContentResolver(),
+@@ -371,6 +457,12 @@ public class NotificationShadeWindowControllerImpl
+     public void fetchWindowRootView() {
+         WindowRootViewComponent component = mWindowRootViewComponentFactory.create();
+         mWindowRootView = component.getWindowRootView();
++        mWindowRootView.addOnAttachStateChangeListener(mQsMediaAttachListener);
++        if (mWindowRootView.isAttachedToWindow()) {
++            registerQsMediaBlurListener();
++            registerQsMediaListener();
++            updateQsMediaState(true);
++        }
+         collectFlow(
+                 mWindowRootView,
+                 mShadeInteractorLazy.get().isAnyExpanded(),
+@@ -445,6 +537,8 @@ public class NotificationShadeWindowControllerImpl
+     }
+ 
+     private void applyKeyguardFlags(NotificationShadeWindowState state) {
++        // Recalculate the uncapped baseline on every apply; do not carry a prior QS vote.
++        mLpChanged.preferredMaxDisplayRefreshRate = 0;
+         final boolean keyguardOrAod =
+                 state.keyguardShowing || (state.dozing && mDozeParameters.getAlwaysOn());
+         if ((keyguardOrAod && !state.mediaBackdropShowing && !state.lightRevealScrimOpaque)
+@@ -504,6 +598,16 @@ public class NotificationShadeWindowControllerImpl
+                     "display_max_refresh_rate", (long) mLpChanged.preferredMaxDisplayRefreshRate);
+         }
+ 
++        if (mHasQsMedia
++                && state.shadeOrQsExpanded
++                && isQsMedia90HzEnabled()
++                && !state.isKeyguardShowingAndNotOccluded()
++                && CrossWindowBlurListeners.getInstance().isCrossWindowBlurEnabled()) {
++            float baselineMax = mLpChanged.preferredMaxDisplayRefreshRate;
++            mLpChanged.preferredMaxDisplayRefreshRate =
++                    Math.min(baselineMax > 0 ? baselineMax : 90f, 90f);
++        }
++
+         if (state.bouncerShowing) {
+             mLpChanged.flags |= LayoutParams.FLAG_SECURE;
+         } else {
+diff --git a/packages/SystemUI/tests/src/com/android/systemui/keyguard/KeyguardViewMediatorTest.java b/packages/SystemUI/tests/src/com/android/systemui/keyguard/KeyguardViewMediatorTest.java
+index cd8efade4443..601302d70e5c 100644
+--- a/packages/SystemUI/tests/src/com/android/systemui/keyguard/KeyguardViewMediatorTest.java
++++ b/packages/SystemUI/tests/src/com/android/systemui/keyguard/KeyguardViewMediatorTest.java
+@@ -333,7 +333,8 @@ public class KeyguardViewMediatorTest extends SysuiTestCase {
+                 mKosmos.getShadeLayoutParams(),
+                 mKosmos.getTopUiController(),
+                 mKosmos.getKeyguardSurfaceBehindInteractor(),
+-                mKosmos.getJavaAdapter());
++                mKosmos.getJavaAdapter(),
++                mKosmos.getMediaDataManager());
+         mFeatureFlags = new FakeFeatureFlags();
+         mSetFlagsRule.disableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR);
+ 
+diff --git a/packages/SystemUI/tests/src/com/android/systemui/wmshell/BubblesTest.java b/packages/SystemUI/tests/src/com/android/systemui/wmshell/BubblesTest.java
+index 5449a8aa19ae..b42a3edeb500 100644
+--- a/packages/SystemUI/tests/src/com/android/systemui/wmshell/BubblesTest.java
++++ b/packages/SystemUI/tests/src/com/android/systemui/wmshell/BubblesTest.java
+@@ -450,8 +450,8 @@ public class BubblesTest extends SysuiTestCase {
+                 mKosmos.getShadeLayoutParams(),
+                 mKosmos.getTopUiController(),
+                 mKosmos.getKeyguardSurfaceBehindInteractor(),
+-                mKosmos.getJavaAdapter()
+-        );
++                mKosmos.getJavaAdapter(),
++                mKosmos.getMediaDataManager());
+         mNotificationShadeWindowController.fetchWindowRootView();
+         mNotificationShadeWindowController.attach();
+ 
+-- 
+2.43.0
+

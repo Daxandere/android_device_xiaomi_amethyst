@@ -12,6 +12,7 @@ $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
 
 # Inherit from amethyst device
 $(call inherit-product, device/xiaomi/amethyst/device.mk)
+$(call inherit-product, device/xiaomi/amethyst/native_spoof.mk)
 
 PRODUCT_NAME := lineage_amethyst
 PRODUCT_DEVICE := amethyst
