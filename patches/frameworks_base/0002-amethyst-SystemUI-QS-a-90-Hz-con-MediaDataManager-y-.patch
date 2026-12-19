@@ -1,7 +1,7 @@
 From 9cef1ee39bb8c1cfa8b67ddaf802f83ec301cb2d Mon Sep 17 00:00:00 2001
 From: Daxandere <daxandere@users.noreply.github.com>
 Date: Sat, 19 Dec 2026 21:09:39 +0000
-Subject: [PATCH 2/2] amethyst: SystemUI: QS a 90 Hz con MediaDataManager y
+Subject: [PATCH 2/4] amethyst: SystemUI: QS a 90 Hz con MediaDataManager y
  blur
 
 Change-Id: I938bbe9cd40dbb1ca89b03f7b9c40b9d4820e247

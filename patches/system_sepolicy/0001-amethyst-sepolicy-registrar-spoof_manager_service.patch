@@ -1,0 +1,38 @@
+From 02888ac4616d374862d5be1ba2d2ffc79a4fe841 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 21:20:25 +0000
+Subject: [PATCH] amethyst: sepolicy: registrar spoof_manager_service
+
+Change-Id: I694883309a92f21fb6f3d0aa33202b0c70f7e83a
+---
+ private/service.te       | 1 +
+ private/service_contexts | 1 +
+ 2 files changed, 2 insertions(+)
+
+diff --git a/private/service.te b/private/service.te
+index 7e738f8..62209f6 100644
+--- a/private/service.te
++++ b/private/service.te
+@@ -36,6 +36,7 @@ type rkpd_registrar_service,         service_manager_type;
+ type rkpd_refresh_service,           service_manager_type;
+ type rkp_cert_processor_service,     service_manager_type;
+ type safety_center_service,          app_api_service, system_api_service, system_server_service, service_manager_type;
++type spoof_manager_service,           app_api_service, system_server_service, service_manager_type;
+ type stats_service,                  service_manager_type;
+ type statsbootstrap_service,         system_server_service, service_manager_type;
+ type statscompanion_service,         system_server_service, service_manager_type;
+diff --git a/private/service_contexts b/private/service_contexts
+index de00043..05182a1 100644
+--- a/private/service_contexts
++++ b/private/service_contexts
+@@ -486,6 +486,7 @@ sip                                       u:object_r:radio_service:s0
+ slice                                     u:object_r:slice_service:s0
+ smartspace                                u:object_r:smartspace_service:s0
+ speech_recognition                        u:object_r:speech_recognition_service:s0
++spoof_manager                              u:object_r:spoof_manager_service:s0
+ stats                                     u:object_r:stats_service:s0
+ statsbootstrap                            u:object_r:statsbootstrap_service:s0
+ statscompanion                            u:object_r:statscompanion_service:s0
+-- 
+2.43.0
+

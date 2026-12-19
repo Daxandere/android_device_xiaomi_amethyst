@@ -1,0 +1,135 @@
+From 3253b246af4135a5166875f4af1489dc17b7c7cc Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 21:20:39 +0000
+Subject: [PATCH 3/4] amethyst: SystemUI: ocultar fecha duplicada en
+ DIGITAL_CLOCK_WEATHER
+
+Change-Id: I30719c510af58caef5944d41136592b6b6e02df6
+---
+ .../keyguard/KeyguardSliceViewController.java | 15 ++++++++--
+ .../ui/binder/KeyguardSliceViewBinder.kt      | 28 +++++++++++++++++++
+ .../sections/KeyguardSliceViewSection.kt      |  7 +++++
+ 3 files changed, 48 insertions(+), 2 deletions(-)
+
+diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardSliceViewController.java b/packages/SystemUI/src/com/android/keyguard/KeyguardSliceViewController.java
+index dd67b23910ba..b673568e130c 100644
+--- a/packages/SystemUI/src/com/android/keyguard/KeyguardSliceViewController.java
++++ b/packages/SystemUI/src/com/android/keyguard/KeyguardSliceViewController.java
+@@ -261,8 +261,10 @@ public class KeyguardSliceViewController extends ViewController<KeyguardSliceVie
+ 
+         List<SliceContent> subItems = lc.getRowItems().stream().filter(sliceContent -> {
+             String itemUri = sliceContent.getSliceItem().getSlice().getUri().toString();
+-            // Filter out the action row
+-            return !KeyguardSliceProvider.KEYGUARD_ACTION_URI.equals(itemUri);
++            // Filter out the action row and, only for the Weather large-face policy, the date.
++            return !KeyguardSliceProvider.KEYGUARD_ACTION_URI.equals(itemUri)
++                    && (!mHideWeatherDate
++                    || !KeyguardSliceProvider.KEYGUARD_DATE_URI.equals(itemUri));
+         }).collect(Collectors.toList());
+ 
+ 
+@@ -271,6 +273,15 @@ public class KeyguardSliceViewController extends ViewController<KeyguardSliceVie
+         Trace.endSection();
+     }
+ 
++    /** Re-render the retained provider Slice through the normal path when policy changes. */
++    public void setHideWeatherDate(boolean hide) {
++        if (mHideWeatherDate == hide) return;
++        mHideWeatherDate = hide;
++        if (mSlice != null) showSlice(mSlice);
++    }
++
++    private boolean mHideWeatherDate;
++
+     @Override
+     public void dump(@NonNull PrintWriter pw, @NonNull String[] args) {
+         pw.println("  mSlice: " + mSlice);
+diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/KeyguardSliceViewBinder.kt b/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/KeyguardSliceViewBinder.kt
+index b420373099ac..c27c3078f02d 100644
+--- a/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/KeyguardSliceViewBinder.kt
++++ b/packages/SystemUI/src/com/android/systemui/keyguard/ui/binder/KeyguardSliceViewBinder.kt
+@@ -22,10 +22,17 @@ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.repeatOnLifecycle
+ import com.android.app.tracing.coroutines.launchTraced as launch
+ import com.android.keyguard.KeyguardSliceViewController
++import com.android.systemui.keyguard.domain.interactor.KeyguardClockInteractor
+ import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
++import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
++import com.android.systemui.keyguard.shared.model.ClockSize
++import com.android.systemui.keyguard.shared.model.KeyguardState.LOCKSCREEN
++import com.android.systemui.keyguard.shared.model.TransitionState
+ import com.android.systemui.keyguard.ui.viewmodel.AodBurnInViewModel
+ import com.android.systemui.lifecycle.repeatWhenAttached
++import com.android.systemui.power.domain.interactor.PowerInteractor
+ import kotlinx.coroutines.DisposableHandle
++import kotlinx.coroutines.flow.combine
+ 
+ /** Binding for KeyguardSliceView */
+ object KeyguardSliceViewBinder {
+@@ -36,9 +43,30 @@ object KeyguardSliceViewBinder {
+         keyguardInteractor: KeyguardInteractor,
+         keyguardSliceViewController: KeyguardSliceViewController,
+         aodBurnInViewModel: AodBurnInViewModel,
++        clockInteractor: KeyguardClockInteractor,
++        transitionInteractor: KeyguardTransitionInteractor,
++        powerInteractor: PowerInteractor,
+     ): DisposableHandle {
+         return view.repeatWhenAttached {
+             repeatOnLifecycle(Lifecycle.State.CREATED) {
++                // Flow collection is restarted on detach/reattach; clear immediately so stale
++                // suppression cannot survive AOD, sleep, or an interval before initial emissions.
++                keyguardSliceViewController.setHideWeatherDate(false)
++                launch {
++                    combine(
++                        clockInteractor.currentClockId,
++                        clockInteractor.clockSize,
++                        transitionInteractor.transitionState,
++                        powerInteractor.isInteractive,
++                        powerInteractor.isAwakeForAnimations,
++                    ) { clockId, clockSize, transition, interactive, awake ->
++                        clockId == "DIGITAL_CLOCK_WEATHER" &&
++                            clockSize == ClockSize.LARGE &&
++                            transition.transitionState == TransitionState.FINISHED &&
++                            transition.to == LOCKSCREEN && interactive && awake
++                    }.collect(keyguardSliceViewController::setHideWeatherDate)
++                }
++
+                 launch {
+                     keyguardInteractor.dozeTimeTick.collect {
+                         keyguardSliceViewController.refresh()
+diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/KeyguardSliceViewSection.kt b/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/KeyguardSliceViewSection.kt
+index 4affcb8efc82..ba5900127e2e 100644
+--- a/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/KeyguardSliceViewSection.kt
++++ b/packages/SystemUI/src/com/android/systemui/keyguard/ui/view/layout/sections/KeyguardSliceViewSection.kt
+@@ -28,7 +28,9 @@ import com.android.keyguard.KeyguardSliceViewController
+ import com.android.systemui.dagger.qualifiers.Background
+ import com.android.systemui.dagger.qualifiers.Main
+ import com.android.systemui.dump.DumpManager
++import com.android.systemui.keyguard.domain.interactor.KeyguardClockInteractor
+ import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
++import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
+ import com.android.systemui.keyguard.shared.model.KeyguardSection
+ import com.android.systemui.keyguard.ui.binder.KeyguardSliceViewBinder
+ import com.android.systemui.keyguard.ui.viewmodel.AodBurnInViewModel
+@@ -58,6 +60,8 @@ constructor(
+     val displayTracker: DisplayTracker,
+     val keyguardInteractor: KeyguardInteractor,
+     val powerInteractor: PowerInteractor,
++    val keyguardClockInteractor: KeyguardClockInteractor,
++    val keyguardTransitionInteractor: KeyguardTransitionInteractor,
+     val aodBurnInViewModel: AodBurnInViewModel,
+     val keyguardSmartspaceViewModel: KeyguardSmartspaceViewModel,
+ ) : KeyguardSection() {
+@@ -95,6 +99,9 @@ constructor(
+                 keyguardInteractor,
+                 controller,
+                 aodBurnInViewModel,
++                keyguardClockInteractor,
++                keyguardTransitionInteractor,
++                powerInteractor,
+             )
+     }
+ 
+-- 
+2.43.0
+
