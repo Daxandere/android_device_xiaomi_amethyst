@@ -9,11 +9,14 @@
 # (device/xiaomi/amethyst/patches -> raiz de los24) y aplica con
 # `git am --3way`:
 #   patches/frameworks_base/*.patch -> frameworks/base
+#   patches/packages_apps_ThemePicker/*.patch -> packages/apps/ThemePicker
 #   patches/system_sepolicy/*.patch -> system/sepolicy
 #
 # Obligatorios:
 #   frameworks_base/0001-* (backend de native spoof)
 #   frameworks_base/0002-* (SystemUI QS a 90 Hz con MediaDataManager y blur)
+#   frameworks_base/0005-* (tono Monet del reloj con el fondo del lockscreen)
+#   packages_apps_ThemePicker/* (tono Monet automatico en la vista previa)
 #   system_sepolicy/*      (registro de spoof_manager_service)
 #
 # Opcionales (se omiten con --skip-optional o SKIP_OPTIONAL=1):
@@ -40,7 +43,8 @@ Uso: apply_patches.sh [--skip-optional] [--help]
                     Tambien se puede usar SKIP_OPTIONAL=1.
   --help            Muestra esta ayuda.
 
-Siempre aplica 0001 y 0002 de frameworks_base y el parche de system_sepolicy.
+Siempre aplica 0001, 0002 y 0005 de frameworks_base, los parches de
+packages_apps_ThemePicker y el parche de system_sepolicy.
 EOF
 }
 
@@ -72,34 +76,37 @@ case "$SKIP_OPTIONAL" in
 esac
 
 FWB_REPO="$TREE_ROOT/frameworks/base"
+THEMEPICKER_REPO="$TREE_ROOT/packages/apps/ThemePicker"
 SEPOLICY_REPO="$TREE_ROOT/system/sepolicy"
 FWB_PATCH_DIR="$SCRIPT_DIR/frameworks_base"
+THEMEPICKER_PATCH_DIR="$SCRIPT_DIR/packages_apps_ThemePicker"
 SEPOLICY_PATCH_DIR="$SCRIPT_DIR/system_sepolicy"
 
-if [ ! -d "$FWB_PATCH_DIR" ]; then
-  echo "ERROR: no existe el directorio de parches: $FWB_PATCH_DIR" >&2
-  exit 1
-fi
-if [ ! -d "$SEPOLICY_PATCH_DIR" ]; then
-  echo "ERROR: no existe el directorio de parches: $SEPOLICY_PATCH_DIR" >&2
-  exit 1
-fi
-if [ ! -d "$FWB_REPO" ]; then
-  echo "ERROR: no existe el repositorio destino: $FWB_REPO" >&2
-  exit 1
-fi
-if [ ! -d "$SEPOLICY_REPO" ]; then
-  echo "ERROR: no existe el repositorio destino: $SEPOLICY_REPO" >&2
-  exit 1
-fi
+for dir in "$FWB_PATCH_DIR" "$THEMEPICKER_PATCH_DIR" "$SEPOLICY_PATCH_DIR"; do
+  if [ ! -d "$dir" ]; then
+    echo "ERROR: no existe el directorio de parches: $dir" >&2
+    exit 1
+  fi
+done
+for repo in "$FWB_REPO" "$THEMEPICKER_REPO" "$SEPOLICY_REPO"; do
+  if [ ! -d "$repo" ]; then
+    echo "ERROR: no existe el repositorio destino: $repo" >&2
+    exit 1
+  fi
+done
 
 shopt -s nullglob
 fwb_patches=("$FWB_PATCH_DIR"/*.patch)
+themepicker_patches=("$THEMEPICKER_PATCH_DIR"/*.patch)
 sepolicy_patches=("$SEPOLICY_PATCH_DIR"/*.patch)
 shopt -u nullglob
 
 if [ "${#fwb_patches[@]}" -eq 0 ]; then
   echo "ERROR: no hay parches .patch en $FWB_PATCH_DIR" >&2
+  exit 1
+fi
+if [ "${#themepicker_patches[@]}" -eq 0 ]; then
+  echo "ERROR: no hay parches .patch en $THEMEPICKER_PATCH_DIR" >&2
   exit 1
 fi
 if [ "${#sepolicy_patches[@]}" -eq 0 ]; then
@@ -139,7 +146,7 @@ apply_one() {
   fi
 }
 
-# frameworks/base: 0001 y 0002 siempre; 0003 y 0004 solo sin --skip-optional.
+# frameworks/base: 0001, 0002 y 0005 siempre; 0003 y 0004 solo sin --skip-optional.
 for patch in "${fwb_patches[@]}"; do
   base="$(basename "$patch")"
   if [ "$SKIP_OPTIONAL" = "1" ]; then
@@ -151,6 +158,11 @@ for patch in "${fwb_patches[@]}"; do
     esac
   fi
   apply_one "$FWB_REPO" "$patch"
+done
+
+# packages/apps/ThemePicker: siempre.
+for patch in "${themepicker_patches[@]}"; do
+  apply_one "$THEMEPICKER_REPO" "$patch"
 done
 
 # system/sepolicy: siempre.

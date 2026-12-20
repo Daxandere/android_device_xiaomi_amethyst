@@ -1,0 +1,64 @@
+From d75846c5491f25b2767d33b323053ae079db48e9 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 21:21:54 +0000
+Subject: [PATCH] amethyst: ThemePicker: Resolve live Monet accent for
+ automatic clock preview
+
+Change-Id: I784676184129abf0180ca7c67e9d3dd24c89685b
+---
+ .../ui/view/ThemePickerClockViewFactory.kt    | 25 ++++++++++++++++---
+ 1 file changed, 21 insertions(+), 4 deletions(-)
+
+diff --git a/src/com/android/customization/picker/clock/ui/view/ThemePickerClockViewFactory.kt b/src/com/android/customization/picker/clock/ui/view/ThemePickerClockViewFactory.kt
+index c0e41fc..6f2b0a7 100644
+--- a/src/com/android/customization/picker/clock/ui/view/ThemePickerClockViewFactory.kt
++++ b/src/com/android/customization/picker/clock/ui/view/ThemePickerClockViewFactory.kt
+@@ -27,6 +27,7 @@ import com.android.systemui.plugins.keyguard.VRect
+ import com.android.systemui.plugins.keyguard.data.model.WeatherData
+ import com.android.systemui.plugins.keyguard.ui.clocks.ClockAxisStyle
+ import com.android.systemui.plugins.keyguard.ui.clocks.ClockController
++import com.android.systemui.plugins.keyguard.ui.clocks.ClockFaceController
+ import com.android.systemui.plugins.keyguard.ui.clocks.ClockFaceController.Companion.updateTheme
+ import com.android.systemui.plugins.keyguard.ui.clocks.TimeFormatKind
+ import com.android.systemui.shared.clocks.ClockRegistry
+@@ -67,17 +68,33 @@ constructor(
+         appContext.resources.getDimensionPixelSize(clocksR.dimen.clock_padding_start) +
+             appContext.resources.getDimensionPixelSize(clocksR.dimen.status_view_margin_horizontal)
+ 
++    private fun applySeedColor(clock: ClockFaceController, @ColorInt seedColor: Int?) {
++        if (seedColor == null) {
++            val isDarkTheme = clock.theme.isDarkTheme
++            val theme = clock.theme.copy(
++                seedColor = appContext.getColor(
++                    if (isDarkTheme) android.R.color.system_accent1_100
++                    else android.R.color.system_accent2_600
++                )
++            )
++            clock.events.onThemeChanged(theme)
++            clock.theme = theme
++        } else {
++            clock.updateTheme { it.copy(seedColor = seedColor) }
++        }
++    }
++
+     override fun updateColorForAllClocks(@ColorInt seedColor: Int?) {
+         clockControllers.values.forEach {
+-            it.largeClock.updateTheme { it.copy(seedColor = seedColor) }
+-            it.smallClock.updateTheme { it.copy(seedColor = seedColor) }
++            applySeedColor(it.largeClock, seedColor)
++            applySeedColor(it.smallClock, seedColor)
+         }
+     }
+ 
+     override fun updateColor(clockId: String, @ColorInt seedColor: Int?) {
+         getController(clockId)?.let {
+-            it.largeClock.updateTheme { it.copy(seedColor = seedColor) }
+-            it.smallClock.updateTheme { it.copy(seedColor = seedColor) }
++            applySeedColor(it.largeClock, seedColor)
++            applySeedColor(it.smallClock, seedColor)
+         }
+     }
+ 
+-- 
+2.43.0
+

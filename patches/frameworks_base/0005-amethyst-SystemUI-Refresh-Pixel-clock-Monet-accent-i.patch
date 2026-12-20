@@ -1,0 +1,105 @@
+From f946a396bbf8347fbef867d22ad6d5148e28e639 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 21:21:53 +0000
+Subject: [PATCH] amethyst: SystemUI: Refresh Pixel clock Monet accent in real
+ time using lockscreen wallpaper tone
+
+Change-Id: I806460d410bce92729b58c3e8b4bca91895b3e42
+---
+ .../android/keyguard/ClockEventController.kt  | 37 +++++++++++++++----
+ 1 file changed, 29 insertions(+), 8 deletions(-)
+
+diff --git a/packages/SystemUI/src/com/android/keyguard/ClockEventController.kt b/packages/SystemUI/src/com/android/keyguard/ClockEventController.kt
+index 5473eada2df6..fd03c7d6fa93 100644
+--- a/packages/SystemUI/src/com/android/keyguard/ClockEventController.kt
++++ b/packages/SystemUI/src/com/android/keyguard/ClockEventController.kt
+@@ -17,6 +17,8 @@ package com.android.keyguard
+ 
+ import android.R
+ import android.app.NotificationManager.zenModeFromInterruptionFilter
++import android.app.WallpaperColors
++import android.app.WallpaperManager
+ import android.content.BroadcastReceiver
+ import android.content.Context
+ import android.content.Intent
+@@ -26,7 +28,6 @@ import android.icu.util.TimeZone as IcuTimeZone
+ import android.os.Trace
+ import android.provider.Settings.Global.ZEN_MODE_IMPORTANT_INTERRUPTIONS
+ import android.provider.Settings.Global.ZEN_MODE_OFF
+-import android.util.TypedValue
+ import android.view.Display
+ import android.view.View
+ import android.view.View.OnAttachStateChangeListener
+@@ -119,12 +120,14 @@ constructor(
+     val logger = Logger(clockBuffers.infraMessageBuffer, TAG)
+     var isPreview: Boolean = false
+     private val resources = context.resources
++    private var isAutoSeedColor = true
+ 
+     var clock: ClockController? = null
+         get() = field
+         set(value) {
+             disconnectClock(field)
+             field = value
++            isAutoSeedColor = value?.smallClock?.theme?.seedColor == null
+             connectClock(value)
+         }
+ 
+@@ -257,9 +260,27 @@ constructor(
+     val largeClockMaxSize = MutableStateFlow<VPointF>(VPointF.ZERO)
+ 
+     private fun isDarkTheme(): Boolean {
+-        val isLightTheme = TypedValue()
+-        context.theme.resolveAttribute(R.attr.isLightTheme, isLightTheme, true)
+-        return isLightTheme.data == 0
++        val colors =
++            WallpaperManager.getInstance(context).getWallpaperColors(WallpaperManager.FLAG_LOCK)
++        return (colors?.colorHints?.and(WallpaperColors.HINT_SUPPORTS_DARK_TEXT) ?: 0) == 0
++    }
++
++    private fun hostSeedColor(isDarkTheme: Boolean): Int =
++        context.getColor(
++            if (isDarkTheme) R.color.system_accent1_100 else R.color.system_accent2_600
++        )
++
++    private fun ClockFaceController.applyColors(isDarkTheme: Boolean, autoSeed: Boolean) {
++        if (autoSeed) {
++            val theme = this.theme.copy(
++                isDarkTheme = isDarkTheme,
++                seedColor = hostSeedColor(isDarkTheme),
++            )
++            events.onThemeChanged(theme)
++            this.theme = theme
++        } else {
++            updateTheme { it.copy(isDarkTheme = isDarkTheme) }
++        }
+     }
+ 
+     private fun updateColors() {
+@@ -267,19 +288,19 @@ constructor(
+         if (regionSamplingEnabled) {
+             clock?.smallClock?.run {
+                 val isDark = smallRegionSampler?.currentRegionDarkness()?.isDark ?: isDarkTheme
+-                updateTheme { it.copy(isDarkTheme = isDark) }
++                applyColors(isDark, isAutoSeedColor)
+             }
+             clock?.largeClock?.run {
+                 val isDark = largeRegionSampler?.currentRegionDarkness()?.isDark ?: isDarkTheme
+-                updateTheme { it.copy(isDarkTheme = isDark) }
++                applyColors(isDark, isAutoSeedColor)
+             }
+             return
+         }
+ 
+         clock?.run {
+             logger.i({ "updateColors(isThemeDark = $bool1)" }) { bool1 = isDarkTheme }
+-            smallClock.updateTheme { it.copy(isDarkTheme = isDarkTheme) }
+-            largeClock.updateTheme { it.copy(isDarkTheme = isDarkTheme) }
++            smallClock.applyColors(isDarkTheme, isAutoSeedColor)
++            largeClock.applyColors(isDarkTheme, isAutoSeedColor)
+         }
+     }
+ 
+-- 
+2.43.0
+
