@@ -31,13 +31,16 @@ PRODUCT_BUILD_PROP_OVERRIDES += \
 
 PRODUCT_GMS_CLIENTID_BASE := android-xiaomi
 
-# Pixel packages & GMS when present
+# Pixel packages & optional GMS (override with WITH_GMS=false for Vanilla)
+WITH_GMS ?= true
+ifeq ($(WITH_GMS),true)
 ifneq ($(wildcard vendor/pixel/gms/products/gms.mk),)
-WITH_GMS := true
 $(call inherit-product, vendor/pixel/gms/products/gms.mk)
 endif
-ifneq ($(wildcard vendor/pixel/clocks/products/clocks.mk),)
-$(call inherit-product, vendor/pixel/clocks/products/clocks.mk)
+endif
+ifneq ($(wildcard vendor/pixel/clocks/common/common-vendor.mk),)
+$(call inherit-product, vendor/pixel/clocks/common/common-vendor.mk)
+PRODUCT_PACKAGES += SystemUIResPixelClocks
 endif
 ifneq ($(wildcard vendor/pixel/sounds/common/common-vendor.mk),)
 $(call inherit-product, vendor/pixel/sounds/common/common-vendor.mk)
@@ -45,8 +48,32 @@ PRODUCT_PACKAGES += \
     FrameworkPixelSounds \
     SettingsPixelSounds
 endif
-ifneq ($(wildcard vendor/pixel/themepicker/products/themepicker.mk),)
-$(call inherit-product, vendor/pixel/themepicker/products/themepicker.mk)
+ifneq ($(wildcard vendor/pixel/themepicker/common/common-vendor.mk),)
+$(call inherit-product, vendor/pixel/themepicker/common/common-vendor.mk)
+PRODUCT_PACKAGES += \
+    FrameworkOverlayThemePicker \
+    PixelLauncherOverlayThemePicker \
+    SettingsOverlayThemePicker \
+    SystemUIOverlayThemePicker \
+    libtensorflowlite_jni \
+    MagicPortraitSymLink
+PRODUCT_COPY_FILES += \
+    vendor/pixel/themepicker/prebuilt/etc/hiddenapi-package-whitelist-themepicker.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/google-hiddenapi-package-whitelist.xml \
+    vendor/pixel/themepicker/prebuilt/etc/preinstalled-packages-product-themepicker.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/google-preinstalled-packages-product-themepicker.xml \
+    vendor/pixel/themepicker/prebuilt/etc/sysconfig-themepicker.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/sysconfig-themepicker.xml \
+    vendor/pixel/themepicker/prebuilt/etc/privapp-permissions-themepicker-se.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/sysconfig/google-privapp-permissions-themepicker-se.xml \
+    vendor/pixel/themepicker/common/proprietary/product/wallpaper/video/sterling.mp4:$(TARGET_COPY_OUT_PRODUCT)/wallpaper/video/sterling.mp4 \
+    vendor/pixel/themepicker/common/proprietary/product/wallpaper/video/sterling_dark.mp4:$(TARGET_COPY_OUT_PRODUCT)/wallpaper/video/sterling_dark.mp4 \
+    vendor/pixel/themepicker/common/proprietary/product/wallpaper/video/green.mp4:$(TARGET_COPY_OUT_PRODUCT)/wallpaper/video/green.mp4 \
+    vendor/pixel/themepicker/common/proprietary/product/wallpaper/video/green_dark.mp4:$(TARGET_COPY_OUT_PRODUCT)/wallpaper/video/green_dark.mp4 \
+    vendor/pixel/themepicker/common/proprietary/product/wallpaper/image/front_sterling.jpg:$(TARGET_COPY_OUT_PRODUCT)/wallpaper/image/front_sterling.jpg \
+    vendor/pixel/themepicker/common/proprietary/product/wallpaper/image/front_sterling_dark.jpg:$(TARGET_COPY_OUT_PRODUCT)/wallpaper/image/front_sterling_dark.jpg \
+    vendor/pixel/themepicker/common/proprietary/product/wallpaper/image/fallback_sterling.jpg:$(TARGET_COPY_OUT_PRODUCT)/wallpaper/image/fallback_sterling.jpg \
+    vendor/pixel/themepicker/common/proprietary/product/wallpaper/image/fallback_sterling_dark.jpg:$(TARGET_COPY_OUT_PRODUCT)/wallpaper/image/fallback_sterling_dark.jpg \
+    vendor/pixel/themepicker/common/proprietary/product/wallpaper/image/front_green.jpg:$(TARGET_COPY_OUT_PRODUCT)/wallpaper/image/front_green.jpg \
+    vendor/pixel/themepicker/common/proprietary/product/wallpaper/image/front_green_dark.jpg:$(TARGET_COPY_OUT_PRODUCT)/wallpaper/image/front_green_dark.jpg \
+    vendor/pixel/themepicker/common/proprietary/product/wallpaper/image/fallback_green.jpg:$(TARGET_COPY_OUT_PRODUCT)/wallpaper/image/fallback_green.jpg \
+    vendor/pixel/themepicker/common/proprietary/product/wallpaper/image/fallback_green_dark.jpg:$(TARGET_COPY_OUT_PRODUCT)/wallpaper/image/fallback_green_dark.jpg
 endif
 
 # Align Bluetooth sepolicy mac_permissions with custom release keys when present
