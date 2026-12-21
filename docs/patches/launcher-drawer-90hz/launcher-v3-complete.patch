@@ -1,0 +1,661 @@
+From a819a15ff5c62541d9697bbd267c0ae5b7a96706 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 02:27:37 +0000
+Subject: [PATCH 1/5] amethyst: launcher: Request native 90 Hz for drawer and
+ app launch
+
+Change-Id: Ifa061fd623be17ee789026008bf71605aef14f28
+---
+ .../uioverrides/QuickstepLauncher.java        | 73 ++++++++++++++++++-
+ 1 file changed, 72 insertions(+), 1 deletion(-)
+
+diff --git a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+index ea1949b625..ed88bd778f 100644
+--- a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
++++ b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+@@ -471,13 +471,78 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+         }
+     }
+ 
++    private boolean mDrawerLaunchInProgress;
++    private boolean mDrawerOwnsMode;
++    private int mDrawerPreviousModeId;
++
++    @Override
++    public void onStateSetStart(LauncherState state) {
++        super.onStateSetStart(state);
++        updateDrawerRefreshRate(state == LauncherState.ALL_APPS || mDrawerLaunchInProgress);
++    }
++
++    private void finishDrawerLaunch() {
++        mDrawerLaunchInProgress = false;
++        updateDrawerRefreshRate(hasBeenResumed() && isInState(LauncherState.ALL_APPS));
++    }
++
++    private void updateDrawerRefreshRate(boolean enabled) {
++        // This experiment is specific to amethyst; leave other products untouched.
++        if (!"amethyst".equals(android.os.Build.DEVICE)) return;
++        android.view.WindowManager.LayoutParams attrs = getWindow().getAttributes();
++        if (!enabled) {
++            if (mDrawerOwnsMode) {
++                attrs.preferredDisplayModeId = mDrawerPreviousModeId;
++                getWindow().setAttributes(attrs);
++                mDrawerOwnsMode = false;
++            }
++            return;
++        }
++        android.view.Display display = getDisplay();
++        if (display == null) return;
++        android.view.Display.Mode current = display.getMode();
++        for (android.view.Display.Mode mode : display.getSupportedModes()) {
++            if (mode.getPhysicalWidth() == current.getPhysicalWidth()
++                    && mode.getPhysicalHeight() == current.getPhysicalHeight()
++                    && Math.abs(mode.getRefreshRate() - 90f) < 0.5f) {
++                if (!mDrawerOwnsMode) {
++                    mDrawerPreviousModeId = attrs.preferredDisplayModeId;
++                    mDrawerOwnsMode = true;
++                }
++                if (attrs.preferredDisplayModeId != mode.getModeId()) {
++                    attrs.preferredDisplayModeId = mode.getModeId();
++                    getWindow().setAttributes(attrs);
++                }
++                return;
++            }
++        }
++    }
++
+     @Override
+     public RunnableList startActivitySafely(View v, Intent intent, ItemInfo item) {
++        final boolean drawerLaunch = isInState(LauncherState.ALL_APPS);
++        if (drawerLaunch) {
++            mDrawerLaunchInProgress = true;
++            updateDrawerRefreshRate(true);
++        }
+         PredictionRowView<?> predictionRowView =
+                 getAppsView().getFloatingHeaderView().findFixedRowByType(PredictionRowView.class);
+         // Pause the prediction row updates until the transition (if it exists) ends.
+         predictionRowView.setPredictionUiUpdatePaused(true);
+-        RunnableList result = super.startActivitySafely(v, intent, item);
++        RunnableList result;
++        try {
++            result = super.startActivitySafely(v, intent, item);
++        } catch (RuntimeException e) {
++            if (drawerLaunch) finishDrawerLaunch();
++            throw e;
++        }
++        if (drawerLaunch) {
++            if (result == null) {
++                finishDrawerLaunch();
++            } else {
++                result.add(this::finishDrawerLaunch);
++            }
++        }
+         if (result == null) {
+             predictionRowView.setPredictionUiUpdatePaused(false);
+         } else {
+@@ -645,6 +710,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+ 
+     @Override
+     public void onDestroy() {
++        mDrawerLaunchInProgress = false;
++        updateDrawerRefreshRate(false);
+         if (mAppTransitionManager != null) {
+             mAppTransitionManager.onActivityDestroyed();
+         }
+@@ -678,6 +745,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     @Override
+     public void onStateSetEnd(LauncherState state) {
+         super.onStateSetEnd(state);
++        updateDrawerRefreshRate(state == LauncherState.ALL_APPS || mDrawerLaunchInProgress);
+         handlePendingActivityRequest();
+ 
+         switch (state.ordinal) {
+@@ -894,6 +962,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     @Override
+     protected void onResume() {
+         super.onResume();
++        updateDrawerRefreshRate(isInState(LauncherState.ALL_APPS));
+ 
+         if (mLauncherUnfoldAnimationController != null) {
+             mLauncherUnfoldAnimationController.onResume();
+@@ -931,6 +1000,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+ 
+     @Override
+     protected void onStop() {
++        mDrawerLaunchInProgress = false;
++        updateDrawerRefreshRate(false);
+         super.onStop();
+         TaskbarInteractor ti = mTaskbarInteractor;
+         if (ti != null) {
+-- 
+2.43.0
+
+
+From dda930e2282e01cff9540f122a8480d5f3adf55e Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 04:20:15 +0000
+Subject: [PATCH 2/5] amethyst: launcher: Hold system refresh cap for two
+ seconds on drawer launch
+
+Change-Id: I718ef219b962a76a1026e5be2db16a7a61c1c526
+---
+ Android.bp                                    |  1 +
+ AndroidManifest-common.xml                    |  1 +
+ .../uioverrides/QuickstepLauncher.java        | 40 +++++++++++++++++++
+ 3 files changed, 42 insertions(+)
+
+diff --git a/Android.bp b/Android.bp
+index 72e18b77f4..dd93369944 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -553,6 +553,7 @@ android_library {
+ // Build rule for Quickstep app.
+ android_app {
+     name: "Launcher3QuickStep",
++    certificate: "platform",
+     static_libs: ["Launcher3QuickStepLib"],
+     optimize: {
+         proguard_flags_files: [":launcher-proguard-rules"],
+diff --git a/AndroidManifest-common.xml b/AndroidManifest-common.xml
+index 384a217f5a..16e5ee8965 100644
+--- a/AndroidManifest-common.xml
++++ b/AndroidManifest-common.xml
+@@ -31,6 +31,7 @@
+     with some minor changed based on the derivative app.
+     -->
+ 
++    <uses-permission android:name="android.permission.RESTRICT_DISPLAY_MODES" />
+     <uses-permission android:name="android.permission.CALL_PHONE" />
+     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+     <uses-permission android:name="android.permission.SET_WALLPAPER_HINTS" />
+diff --git a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+index ed88bd778f..4b47a4e618 100644
+--- a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
++++ b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+@@ -471,6 +471,39 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+         }
+     }
+ 
++    private final android.os.Handler mDrawerRateHandler =
++            new android.os.Handler(android.os.Looper.getMainLooper());
++    private final Runnable mReleaseDrawerRate = this::releaseDrawerLaunchRate;
++    private int mDrawerCappedDisplay = android.view.Display.INVALID_DISPLAY;
++
++    private void holdDrawerLaunchRate() {
++        if (!"amethyst".equals(android.os.Build.DEVICE) || getDisplay() == null) return;
++        android.view.Display display = getDisplay();
++        android.view.Display.Mode current = display.getMode();
++        for (android.view.Display.Mode mode : display.getSupportedModes()) {
++            if (mode.getPhysicalWidth() == current.getPhysicalWidth()
++                    && mode.getPhysicalHeight() == current.getPhysicalHeight()
++                    && Math.abs(mode.getRefreshRate() - 90f) < 0.5f) {
++                mDrawerRateHandler.removeCallbacks(mReleaseDrawerRate);
++                mDrawerCappedDisplay = display.getDisplayId();
++                // A system request survives the focus change to the launched app.
++                getSystemService(android.hardware.display.DisplayManager.class)
++                        .requestMaxRefreshRate(mDrawerCappedDisplay, mode.getRefreshRate());
++                mDrawerRateHandler.postDelayed(mReleaseDrawerRate, 2000);
++                return;
++            }
++        }
++    }
++
++    private void releaseDrawerLaunchRate() {
++        mDrawerRateHandler.removeCallbacks(mReleaseDrawerRate);
++        if (mDrawerCappedDisplay != android.view.Display.INVALID_DISPLAY) {
++            getSystemService(android.hardware.display.DisplayManager.class)
++                    .requestMaxRefreshRate(mDrawerCappedDisplay, 0f);
++            mDrawerCappedDisplay = android.view.Display.INVALID_DISPLAY;
++        }
++    }
++
+     private boolean mDrawerLaunchInProgress;
+     private boolean mDrawerOwnsMode;
+     private int mDrawerPreviousModeId;
+@@ -478,6 +511,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     @Override
+     public void onStateSetStart(LauncherState state) {
+         super.onStateSetStart(state);
++        if (state == LauncherState.NORMAL && hasBeenResumed()
++                && !mDrawerLaunchInProgress) releaseDrawerLaunchRate();
+         updateDrawerRefreshRate(state == LauncherState.ALL_APPS || mDrawerLaunchInProgress);
+     }
+ 
+@@ -522,6 +557,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     public RunnableList startActivitySafely(View v, Intent intent, ItemInfo item) {
+         final boolean drawerLaunch = isInState(LauncherState.ALL_APPS);
+         if (drawerLaunch) {
++            holdDrawerLaunchRate();
+             mDrawerLaunchInProgress = true;
+             updateDrawerRefreshRate(true);
+         }
+@@ -533,11 +569,13 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+         try {
+             result = super.startActivitySafely(v, intent, item);
+         } catch (RuntimeException e) {
++            if (drawerLaunch) releaseDrawerLaunchRate();
+             if (drawerLaunch) finishDrawerLaunch();
+             throw e;
+         }
+         if (drawerLaunch) {
+             if (result == null) {
++                releaseDrawerLaunchRate();
+                 finishDrawerLaunch();
+             } else {
+                 result.add(this::finishDrawerLaunch);
+@@ -710,6 +748,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+ 
+     @Override
+     public void onDestroy() {
++        releaseDrawerLaunchRate();
+         mDrawerLaunchInProgress = false;
+         updateDrawerRefreshRate(false);
+         if (mAppTransitionManager != null) {
+@@ -962,6 +1001,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     @Override
+     protected void onResume() {
+         super.onResume();
++        releaseDrawerLaunchRate();
+         updateDrawerRefreshRate(isInState(LauncherState.ALL_APPS));
+ 
+         if (mLauncherUnfoldAnimationController != null) {
+-- 
+2.43.0
+
+
+From 6a5340c8da91923bf04723bc157f13af5c994a52 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 15:15:27 +0000
+Subject: [PATCH 3/5] amethyst: launcher: Delay drawer vote and gate refresh
+ limits on blur
+
+Change-Id: Id06818bdd3b6e2b504e0149979f931209b074bae
+---
+ .../uioverrides/QuickstepLauncher.java        | 69 +++++++++++++++++--
+ 1 file changed, 63 insertions(+), 6 deletions(-)
+
+diff --git a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+index 4b47a4e618..ad13b5a4e9 100644
+--- a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
++++ b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+@@ -474,10 +474,45 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     private final android.os.Handler mDrawerRateHandler =
+             new android.os.Handler(android.os.Looper.getMainLooper());
+     private final Runnable mReleaseDrawerRate = this::releaseDrawerLaunchRate;
++    private boolean mDrawerBlurListenerRegistered;
++    private final java.util.function.Consumer<Boolean> mDrawerBlurListener = enabled -> {
++        if (!enabled) {
++            cancelDrawerModeDelay();
++            updateDrawerRefreshRate(false);
++            releaseDrawerLaunchRate();
++        } else if (hasBeenResumed() && isInState(LauncherState.ALL_APPS)
++                && !mDrawerLaunchInProgress) {
++            scheduleDrawerMode();
++        }
++    };
++    private final Runnable mApplyDrawerMode = () -> {
++        if (hasBeenResumed() && isInState(LauncherState.ALL_APPS)
++                && !mDrawerLaunchInProgress && drawerBlurEnabled()) {
++            updateDrawerRefreshRate(true);
++        }
++    };
++
++    private boolean drawerBlurEnabled() {
++        return "amethyst".equals(android.os.Build.DEVICE)
++                && getWindowManager().isCrossWindowBlurEnabled();
++    }
++
++    private void cancelDrawerModeDelay() {
++        mDrawerRateHandler.removeCallbacks(mApplyDrawerMode);
++    }
++
++    private void scheduleDrawerMode() {
++        cancelDrawerModeDelay();
++        if (drawerBlurEnabled()) {
++            // Start counting once ALL_APPS has completed its entrance transition.
++            mDrawerRateHandler.postDelayed(mApplyDrawerMode, 500);
++        }
++    }
++
+     private int mDrawerCappedDisplay = android.view.Display.INVALID_DISPLAY;
+ 
+     private void holdDrawerLaunchRate() {
+-        if (!"amethyst".equals(android.os.Build.DEVICE) || getDisplay() == null) return;
++        if (!drawerBlurEnabled() || getDisplay() == null) return;
+         android.view.Display display = getDisplay();
+         android.view.Display.Mode current = display.getMode();
+         for (android.view.Display.Mode mode : display.getSupportedModes()) {
+@@ -489,7 +524,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+                 // A system request survives the focus change to the launched app.
+                 getSystemService(android.hardware.display.DisplayManager.class)
+                         .requestMaxRefreshRate(mDrawerCappedDisplay, mode.getRefreshRate());
+-                mDrawerRateHandler.postDelayed(mReleaseDrawerRate, 2000);
++                mDrawerRateHandler.postDelayed(mReleaseDrawerRate, 1000);
+                 return;
+             }
+         }
+@@ -513,17 +548,21 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+         super.onStateSetStart(state);
+         if (state == LauncherState.NORMAL && hasBeenResumed()
+                 && !mDrawerLaunchInProgress) releaseDrawerLaunchRate();
+-        updateDrawerRefreshRate(state == LauncherState.ALL_APPS || mDrawerLaunchInProgress);
++        cancelDrawerModeDelay();
++        // Do not change display mode during the entrance animation.
++        if (!mDrawerLaunchInProgress) updateDrawerRefreshRate(false);
+     }
+ 
+     private void finishDrawerLaunch() {
+         mDrawerLaunchInProgress = false;
+-        updateDrawerRefreshRate(hasBeenResumed() && isInState(LauncherState.ALL_APPS));
++        updateDrawerRefreshRate(false);
++        if (hasBeenResumed() && isInState(LauncherState.ALL_APPS)) scheduleDrawerMode();
+     }
+ 
+     private void updateDrawerRefreshRate(boolean enabled) {
+         // This experiment is specific to amethyst; leave other products untouched.
+         if (!"amethyst".equals(android.os.Build.DEVICE)) return;
++        enabled = enabled && drawerBlurEnabled();
+         android.view.WindowManager.LayoutParams attrs = getWindow().getAttributes();
+         if (!enabled) {
+             if (mDrawerOwnsMode) {
+@@ -557,6 +596,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     public RunnableList startActivitySafely(View v, Intent intent, ItemInfo item) {
+         final boolean drawerLaunch = isInState(LauncherState.ALL_APPS);
+         if (drawerLaunch) {
++            cancelDrawerModeDelay();
+             holdDrawerLaunchRate();
+             mDrawerLaunchInProgress = true;
+             updateDrawerRefreshRate(true);
+@@ -748,6 +788,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+ 
+     @Override
+     public void onDestroy() {
++        cancelDrawerModeDelay();
++        if (mDrawerBlurListenerRegistered) {
++            getWindowManager().removeCrossWindowBlurEnabledListener(mDrawerBlurListener);
++            mDrawerBlurListenerRegistered = false;
++        }
+         releaseDrawerLaunchRate();
+         mDrawerLaunchInProgress = false;
+         updateDrawerRefreshRate(false);
+@@ -784,7 +829,12 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     @Override
+     public void onStateSetEnd(LauncherState state) {
+         super.onStateSetEnd(state);
+-        updateDrawerRefreshRate(state == LauncherState.ALL_APPS || mDrawerLaunchInProgress);
++        if (state == LauncherState.ALL_APPS && !mDrawerLaunchInProgress) {
++            scheduleDrawerMode();
++        }
++        cancelDrawerModeDelay();
++        // Do not change display mode during the entrance animation.
++        if (!mDrawerLaunchInProgress) updateDrawerRefreshRate(false);
+         handlePendingActivityRequest();
+ 
+         switch (state.ordinal) {
+@@ -893,6 +943,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     @Override
+     protected void onCreate(Bundle savedInstanceState) {
+         super.onCreate(savedInstanceState);
++        if ("amethyst".equals(android.os.Build.DEVICE)) {
++            mDrawerBlurListenerRegistered = true;
++            getWindowManager().addCrossWindowBlurEnabledListener(
++                    getMainExecutor(), mDrawerBlurListener);
++        }
+         if (savedInstanceState != null) {
+             mPendingSplitSelectInfo = ObjectWrapper.unwrap(
+                     savedInstanceState.getIBinder(PENDING_SPLIT_SELECT_INFO));
+@@ -1002,7 +1057,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     protected void onResume() {
+         super.onResume();
+         releaseDrawerLaunchRate();
+-        updateDrawerRefreshRate(isInState(LauncherState.ALL_APPS));
++        updateDrawerRefreshRate(false);
++        if (isInState(LauncherState.ALL_APPS)) scheduleDrawerMode();
+ 
+         if (mLauncherUnfoldAnimationController != null) {
+             mLauncherUnfoldAnimationController.onResume();
+@@ -1040,6 +1096,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+ 
+     @Override
+     protected void onStop() {
++        cancelDrawerModeDelay();
+         mDrawerLaunchInProgress = false;
+         updateDrawerRefreshRate(false);
+         super.onStop();
+-- 
+2.43.0
+
+
+From d00eca36ab412140f2eb3ae0dc62820b6fe434ea Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 15:23:38 +0000
+Subject: [PATCH 4/5] amethyst: launcher: Declare launch state before callback
+ initializers
+
+Change-Id: I15a0a2f304dae2874d2d1267c56c4d5d56dfd0f6
+---
+ .../com/android/launcher3/uioverrides/QuickstepLauncher.java    | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+index ad13b5a4e9..93ccb5f4e3 100644
+--- a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
++++ b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+@@ -471,6 +471,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+         }
+     }
+ 
++    private boolean mDrawerLaunchInProgress;
+     private final android.os.Handler mDrawerRateHandler =
+             new android.os.Handler(android.os.Looper.getMainLooper());
+     private final Runnable mReleaseDrawerRate = this::releaseDrawerLaunchRate;
+@@ -539,7 +540,6 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+         }
+     }
+ 
+-    private boolean mDrawerLaunchInProgress;
+     private boolean mDrawerOwnsMode;
+     private int mDrawerPreviousModeId;
+ 
+-- 
+2.43.0
+
+
+From 1e5700bb9b406e08177d4915460b8dd6b2722ff4 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 15:44:46 +0000
+Subject: [PATCH 5/5] amethyst: launcher: Limit launches and resumed drawer
+ returns for one second
+
+Change-Id: I52e0671e893335ce0510f1c8d73a7597db7bbb03
+---
+ .../uioverrides/QuickstepLauncher.java        | 98 ++++---------------
+ 1 file changed, 20 insertions(+), 78 deletions(-)
+
+diff --git a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+index 93ccb5f4e3..946320f40e 100644
+--- a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
++++ b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+@@ -475,22 +475,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     private final android.os.Handler mDrawerRateHandler =
+             new android.os.Handler(android.os.Looper.getMainLooper());
+     private final Runnable mReleaseDrawerRate = this::releaseDrawerLaunchRate;
++    private boolean mDrawerWasPaused;
++    private boolean mDrawerReturnPending;
+     private boolean mDrawerBlurListenerRegistered;
+     private final java.util.function.Consumer<Boolean> mDrawerBlurListener = enabled -> {
+-        if (!enabled) {
+-            cancelDrawerModeDelay();
+-            updateDrawerRefreshRate(false);
+-            releaseDrawerLaunchRate();
+-        } else if (hasBeenResumed() && isInState(LauncherState.ALL_APPS)
+-                && !mDrawerLaunchInProgress) {
+-            scheduleDrawerMode();
+-        }
+-    };
+-    private final Runnable mApplyDrawerMode = () -> {
+-        if (hasBeenResumed() && isInState(LauncherState.ALL_APPS)
+-                && !mDrawerLaunchInProgress && drawerBlurEnabled()) {
+-            updateDrawerRefreshRate(true);
+-        }
++        if (!enabled) releaseDrawerLaunchRate();
+     };
+ 
+     private boolean drawerBlurEnabled() {
+@@ -498,15 +487,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+                 && getWindowManager().isCrossWindowBlurEnabled();
+     }
+ 
+-    private void cancelDrawerModeDelay() {
+-        mDrawerRateHandler.removeCallbacks(mApplyDrawerMode);
+-    }
+-
+-    private void scheduleDrawerMode() {
+-        cancelDrawerModeDelay();
+-        if (drawerBlurEnabled()) {
+-            // Start counting once ALL_APPS has completed its entrance transition.
+-            mDrawerRateHandler.postDelayed(mApplyDrawerMode, 500);
++    private void maybeHoldDrawerReturn(LauncherState destination) {
++        if (mDrawerReturnPending && hasBeenResumed()
++                && destination == LauncherState.ALL_APPS) {
++            mDrawerReturnPending = false;
++            holdDrawerLaunchRate();
+         }
+     }
+ 
+@@ -540,66 +525,27 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+         }
+     }
+ 
+-    private boolean mDrawerOwnsMode;
+-    private int mDrawerPreviousModeId;
+-
+     @Override
+     public void onStateSetStart(LauncherState state) {
+         super.onStateSetStart(state);
+         if (state == LauncherState.NORMAL && hasBeenResumed()
+-                && !mDrawerLaunchInProgress) releaseDrawerLaunchRate();
+-        cancelDrawerModeDelay();
+-        // Do not change display mode during the entrance animation.
+-        if (!mDrawerLaunchInProgress) updateDrawerRefreshRate(false);
++                && !mDrawerLaunchInProgress) {
++            mDrawerReturnPending = false;
++            releaseDrawerLaunchRate();
++        }
++        maybeHoldDrawerReturn(state);
+     }
+ 
+     private void finishDrawerLaunch() {
+         mDrawerLaunchInProgress = false;
+-        updateDrawerRefreshRate(false);
+-        if (hasBeenResumed() && isInState(LauncherState.ALL_APPS)) scheduleDrawerMode();
+-    }
+-
+-    private void updateDrawerRefreshRate(boolean enabled) {
+-        // This experiment is specific to amethyst; leave other products untouched.
+-        if (!"amethyst".equals(android.os.Build.DEVICE)) return;
+-        enabled = enabled && drawerBlurEnabled();
+-        android.view.WindowManager.LayoutParams attrs = getWindow().getAttributes();
+-        if (!enabled) {
+-            if (mDrawerOwnsMode) {
+-                attrs.preferredDisplayModeId = mDrawerPreviousModeId;
+-                getWindow().setAttributes(attrs);
+-                mDrawerOwnsMode = false;
+-            }
+-            return;
+-        }
+-        android.view.Display display = getDisplay();
+-        if (display == null) return;
+-        android.view.Display.Mode current = display.getMode();
+-        for (android.view.Display.Mode mode : display.getSupportedModes()) {
+-            if (mode.getPhysicalWidth() == current.getPhysicalWidth()
+-                    && mode.getPhysicalHeight() == current.getPhysicalHeight()
+-                    && Math.abs(mode.getRefreshRate() - 90f) < 0.5f) {
+-                if (!mDrawerOwnsMode) {
+-                    mDrawerPreviousModeId = attrs.preferredDisplayModeId;
+-                    mDrawerOwnsMode = true;
+-                }
+-                if (attrs.preferredDisplayModeId != mode.getModeId()) {
+-                    attrs.preferredDisplayModeId = mode.getModeId();
+-                    getWindow().setAttributes(attrs);
+-                }
+-                return;
+-            }
+-        }
+     }
+ 
+     @Override
+     public RunnableList startActivitySafely(View v, Intent intent, ItemInfo item) {
+         final boolean drawerLaunch = isInState(LauncherState.ALL_APPS);
+         if (drawerLaunch) {
+-            cancelDrawerModeDelay();
+             holdDrawerLaunchRate();
+             mDrawerLaunchInProgress = true;
+-            updateDrawerRefreshRate(true);
+         }
+         PredictionRowView<?> predictionRowView =
+                 getAppsView().getFloatingHeaderView().findFixedRowByType(PredictionRowView.class);
+@@ -788,14 +734,12 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+ 
+     @Override
+     public void onDestroy() {
+-        cancelDrawerModeDelay();
+         if (mDrawerBlurListenerRegistered) {
+             getWindowManager().removeCrossWindowBlurEnabledListener(mDrawerBlurListener);
+             mDrawerBlurListenerRegistered = false;
+         }
+         releaseDrawerLaunchRate();
+         mDrawerLaunchInProgress = false;
+-        updateDrawerRefreshRate(false);
+         if (mAppTransitionManager != null) {
+             mAppTransitionManager.onActivityDestroyed();
+         }
+@@ -829,12 +773,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     @Override
+     public void onStateSetEnd(LauncherState state) {
+         super.onStateSetEnd(state);
+-        if (state == LauncherState.ALL_APPS && !mDrawerLaunchInProgress) {
+-            scheduleDrawerMode();
+-        }
+-        cancelDrawerModeDelay();
++
+         // Do not change display mode during the entrance animation.
+-        if (!mDrawerLaunchInProgress) updateDrawerRefreshRate(false);
+         handlePendingActivityRequest();
+ 
+         switch (state.ordinal) {
+@@ -1057,8 +997,10 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+     protected void onResume() {
+         super.onResume();
+         releaseDrawerLaunchRate();
+-        updateDrawerRefreshRate(false);
+-        if (isInState(LauncherState.ALL_APPS)) scheduleDrawerMode();
++        mDrawerReturnPending = mDrawerWasPaused
++                && isInState(LauncherState.ALL_APPS);
++        mDrawerWasPaused = false;
++        maybeHoldDrawerReturn(getStateManager().getState());
+ 
+         if (mLauncherUnfoldAnimationController != null) {
+             mLauncherUnfoldAnimationController.onResume();
+@@ -1072,6 +1014,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+ 
+     @Override
+     protected void onPause() {
++        mDrawerWasPaused = true;
++        mDrawerReturnPending = false;
+         if (mLauncherUnfoldAnimationController != null) {
+             mLauncherUnfoldAnimationController.onPause();
+         }
+@@ -1096,9 +1040,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+ 
+     @Override
+     protected void onStop() {
+-        cancelDrawerModeDelay();
+         mDrawerLaunchInProgress = false;
+-        updateDrawerRefreshRate(false);
+         super.onStop();
+         TaskbarInteractor ti = mTaskbarInteractor;
+         if (ti != null) {
+-- 
+2.43.0
+
