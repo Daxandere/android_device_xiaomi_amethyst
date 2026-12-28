@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Bundle
 import org.lineageos.settings.charge.ChargeBoostUtils
 import org.lineageos.settings.display.ScreenOffAnimationActivity
+import org.lineageos.settings.display.DisplayExtrasActivity
 import org.lineageos.settings.saturation.SaturationUtils
 import org.lineageos.settings.thermal.ThermalUtils
 
@@ -46,6 +47,7 @@ class SummaryProvider : ContentProvider() {
             )
             METHOD_SATURATION -> "${SaturationUtils.get(context)}%"
             METHOD_SCREEN_OFF_ANIMATION -> ScreenOffAnimationActivity.getSummary(context)
+            METHOD_DISPLAY_EXTRAS -> DisplayExtrasActivity.getSummary(context)
             else -> return null
         }
         return Bundle().apply { putString(KEY_SUMMARY, summary) }
@@ -72,5 +74,6 @@ class SummaryProvider : ContentProvider() {
         private const val METHOD_SATURATION = "saturationSummary"
         private const val METHOD_CHARGE_BOOST = "chargeBoostSummary"
         private const val METHOD_SCREEN_OFF_ANIMATION = "screenOffAnimationSummary"
+        private const val METHOD_DISPLAY_EXTRAS = "displayExtrasSummary"
     }
 }

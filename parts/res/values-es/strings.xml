@@ -101,4 +101,34 @@
         <item>Despegar</item>
         <item>Onda</item>
     </string-array>
+
+    <!-- Gestures & Edge Light -->
+    <string name="display_extras_title">Gestos y luz de bordes</string>
+    <string name="display_extras_summary">Captura con tres dedos e iluminación de bordes</string>
+    <string name="display_extras_summary_none">Desactivado</string>
+    <string name="display_extras_footer">La captura con tres dedos se activa deslizando tres dedos hacia abajo. La luz de bordes ilumina los laterales al recibir una notificación con la pantalla ambiente activa.</string>
+    <string name="gestures_category_title">Gestos</string>
+    <string name="three_finger_screenshot_title">Captura con 3 dedos</string>
+    <string name="three_finger_screenshot_summary">Desliza tres dedos hacia abajo para hacer una captura de pantalla</string>
+    <string name="edge_light_category_title">Luz de bordes</string>
+    <string name="edge_light_title">Luz de bordes</string>
+    <string name="edge_light_switch_summary">Ilumina los bordes de la pantalla al llegar notificaciones en pantalla ambiente</string>
+    <string name="edge_light_color_mode_title">Modo de color</string>
+    <string-array name="edge_light_color_mode_entries">
+        <item>Acento del sistema</item>
+        <item>Color de la notificación</item>
+        <item>Color del fondo de pantalla</item>
+        <item>Arcoíris</item>
+        <item>Color personalizado</item>
+    </string-array>
+    <string name="edge_light_custom_color_title">Color personalizado</string>
+    <string-array name="edge_light_custom_color_entries">
+        <item>Blanco</item>
+        <item>Cian</item>
+        <item>Azul</item>
+        <item>Morado</item>
+        <item>Verde</item>
+        <item>Ámbar</item>
+        <item>Rojo</item>
+    </string-array>
 </resources>

@@ -101,4 +101,41 @@
         <item>Peel</item>
         <item>Ripple</item>
     </string-array>
+
+    <!-- Gestures & Edge Light -->
+    <string name="display_extras_title">Gestures &amp; Edge Light</string>
+    <string name="display_extras_summary">Three-finger screenshot and ambient edge lighting</string>
+    <string name="display_extras_summary_none">Disabled</string>
+    <string name="display_extras_footer">Three-finger screenshot triggers on a downward swipe with three fingers. Edge Light illuminates the screen edges when a notification arrives while ambient display is active.</string>
+    <string name="gestures_category_title">Gestures</string>
+    <string name="three_finger_screenshot_title">Three-finger screenshot</string>
+    <string name="three_finger_screenshot_summary">Swipe down with three fingers to take a screenshot</string>
+    <string name="edge_light_category_title">Edge Light</string>
+    <string name="edge_light_title">Edge Light</string>
+    <string name="edge_light_switch_summary">Illuminate screen edges for incoming notifications on ambient display</string>
+    <string name="edge_light_color_mode_title">Color mode</string>
+    <string-array name="edge_light_color_mode_entries">
+        <item>System accent</item>
+        <item>Notification color</item>
+        <item>Wallpaper color</item>
+        <item>Rainbow</item>
+        <item>Custom color</item>
+    </string-array>
+    <string-array name="edge_light_color_mode_values" translatable="false">
+        <item>accent</item>
+        <item>notification</item>
+        <item>wallpaper</item>
+        <item>rainbow</item>
+        <item>custom</item>
+    </string-array>
+    <string name="edge_light_custom_color_title">Custom color</string>
+    <string-array name="edge_light_custom_color_entries">
+        <item>White</item>
+        <item>Cyan</item>
+        <item>Blue</item>
+        <item>Purple</item>
+        <item>Green</item>
+        <item>Amber</item>
+        <item>Red</item>
+    </string-array>
 </resources>
