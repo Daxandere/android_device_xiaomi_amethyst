@@ -1,19 +1,19 @@
-From a75aaa990e3da5fdf04e99c59cc56e955051c988 Mon Sep 17 00:00:00 2001
+From f3b6ce3518acb7111435fe9a738b26ba75b2f0b6 Mon Sep 17 00:00:00 2001
 From: Daxandere <daxandere@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 19:01:07 +0000
 Subject: [PATCH] GameSpace: Decouple Evolution-X/crDroid-only deps for
  LineageOS 24.0
 
 ---
- app/src/main/Android.bp                             |  2 --
- .../com/crdroid/gamespace/data/AppSettings.kt       |  5 -----
- .../com/crdroid/gamespace/data/GameSession.kt       |  5 -----
- .../com/crdroid/gamespace/data/SessionState.kt      |  1 -
- .../com/crdroid/gamespace/data/SystemSettings.kt    | 13 -------------
- .../gamespace/gamebar/tiles/SystemToggles.kt        | 11 +++--------
- .../gamespace/gamebar/tiles/TileRepository.kt       |  6 ------
- .../crdroid/gamespace/settings/SettingsScreen.kt    | 12 ------------
- 8 files changed, 3 insertions(+), 52 deletions(-)
+ app/src/main/Android.bp                       |  2 --
+ .../com/crdroid/gamespace/data/AppSettings.kt |  5 ----
+ .../com/crdroid/gamespace/data/GameSession.kt |  5 ----
+ .../crdroid/gamespace/data/SessionState.kt    |  1 -
+ .../crdroid/gamespace/data/SystemSettings.kt  | 28 ++-----------------
+ .../gamespace/settings/SettingsScreen.kt      | 12 --------
+ app/src/main/res/values-es-rES/strings.xml    |  2 ++
+ app/src/main/res/values/strings.xml           |  4 ++-
+ 8 files changed, 8 insertions(+), 51 deletions(-)
 
 diff --git a/app/src/main/Android.bp b/app/src/main/Android.bp
 index 8efe377..e2bcca4 100644
@@ -94,10 +94,32 @@ index f99856c..6fae577 100644
      var highTouchPollingRate: Boolean? = null,
      var fastChargeMode: Int? = null,
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt b/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
-index 67460aa..618b7cd 100644
+index 67460aa..bcab47e 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
 +++ b/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
-@@ -187,18 +187,5 @@ class SystemSettings @Inject constructor(
+@@ -67,18 +67,9 @@ class SystemSettings @Inject constructor(
+             )
+         }
+ 
+-    var statusbarBrightness
+-        get() =
+-            Settings.System.getIntForUser(
+-                resolver, Settings.System.STATUS_BAR_BRIGHTNESS_CONTROL, 0,
+-                UserHandle.USER_CURRENT
+-            ) == 1
+-        set(value) {
+-            Settings.System.putIntForUser(
+-                resolver, Settings.System.STATUS_BAR_BRIGHTNESS_CONTROL,
+-                if (value) 1 else 0, UserHandle.USER_CURRENT
+-            )
+-        }
++    var statusbarBrightness: Boolean
++        get() = false
++        set(_) {}
+ 
+     var highTouchPollingRate
+         get() = LineageSettings.System.getIntForUser(
+@@ -187,18 +178,5 @@ class SystemSettings @Inject constructor(
              )
          }
  
@@ -116,65 +138,6 @@ index 67460aa..618b7cd 100644
 -
      private fun Boolean.toInt() = if (this) 1 else 0
  }
-diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt
-index 1907db5..67ddf39 100644
---- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt
-+++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt
-@@ -221,14 +221,14 @@ class SystemToggles(private val context: Context) {
-                     resolver, LineageSettings.System.SYSTEM_PROFILES_ENABLED,
-                     if (active) 0 else 1, UserHandle.USER_CURRENT
-                 )
--                Feature.SCREEN_RECORD -> sendScreenRecord(ACTION_RECORD_TOGGLE)
-+                Feature.SCREEN_RECORD -> Unit
-             }
-             Unit
-         }.onFailure { Log.w(TAG, "Toggle $feature failed", it) }
-         scheduleChange()
-     }
- 
--    fun stopScreenRecord() = sendScreenRecord(ACTION_RECORD_STOP)
-+    fun stopScreenRecord() = Unit
- 
-     fun takeScreenshot(onDone: () -> Unit) {
-         handler.postDelayed({
-@@ -246,11 +246,7 @@ class SystemToggles(private val context: Context) {
-         context.registerReceiver(receiver, receiverFilter, Context.RECEIVER_EXPORTED)
-         context.registerReceiver(null, IntentFilter(UsbManager.ACTION_USB_STATE))
-             ?.let { receiver.onReceive(context, it) }
--        context.registerReceiver(
--            recordReceiver, IntentFilter(ACTION_RECORD_STATE),
--            SYSTEMUI_PERMISSION, handler, Context.RECEIVER_EXPORTED
--        )
--        sendScreenRecord(ACTION_RECORD_QUERY)
-+        // Screen record broadcast contract not present in stock LineageOS SystemUI
-         syncHandle = ContentResolver.addStatusChangeListener(
-             ContentResolver.SYNC_OBSERVER_TYPE_SETTINGS
-         ) { scheduleChange() }
-@@ -285,7 +281,6 @@ class SystemToggles(private val context: Context) {
-         handler.removeCallbacks(notifyChange)
-         runCatching { resolver.unregisterContentObserver(settingsObserver) }
-         runCatching { context.unregisterReceiver(receiver) }
--        runCatching { context.unregisterReceiver(recordReceiver) }
-         syncHandle?.let { ContentResolver.removeStatusChangeListener(it) }
-         syncHandle = null
-         runCatching { camera.unregisterTorchCallback(torchCallback) }
-diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
-index b01f1e2..7c3af63 100644
---- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
-+++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
-@@ -513,12 +513,6 @@ class TileRepository @Inject constructor(
-             context.getString(R.string.tile_smart_pixels),
-             iconOffRes = R.drawable.ic_qs_tile_smart_pixels_off,
-         ))
--        add(platformTile(
--            Feature.SCREEN_RECORD,
--            R.drawable.ic_qs_tile_screen_record,
--            context.getString(R.string.tile_screen_record),
--            iconOffRes = R.drawable.ic_qs_tile_screen_record_off,
--        ))
-         add(FixedActionTile(
-             id = Feature.SCREENSHOT,
-             label = context.getString(R.string.tile_screenshot),
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt b/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
 index beece79..883c6e0 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
@@ -205,6 +168,29 @@ index beece79..883c6e0 100644
          item {
              SwitchPreference(
                  title = stringResource(R.string.double_tap_sleep_disabled_title),
+diff --git a/app/src/main/res/values-es-rES/strings.xml b/app/src/main/res/values-es-rES/strings.xml
+index 78cccda..36760e0 100644
+--- a/app/src/main/res/values-es-rES/strings.xml
++++ b/app/src/main/res/values-es-rES/strings.xml
+@@ -146,4 +146,6 @@
+     <!-- Pulse bass haptics -->
+     <string name="pulse_bass_haptics_disabled_title">Desactivar háptica de pulso con graves</string>
+     <string name="pulse_bass_haptics_disabled_summary">Desactivar automáticamente la háptica de pulso con graves si está activada</string>
++    <string name="generic_search">Buscar</string>
++    <string name="generic_back">Atr?s</string>
+ </resources>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index d676060..e1e6c04 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -241,4 +241,6 @@
+ 
+     <string name="double_tap_sleep_disabled_title">Disable double tap to sleep</string>
+     <string name="double_tap_sleep_disabled_summary">Ignore double taps on the status bar while gaming</string>
+- </resources>
++    <string name="generic_search">Search</string>
++    <string name="generic_back">Back</string>
++</resources>
 -- 
 2.43.0
 

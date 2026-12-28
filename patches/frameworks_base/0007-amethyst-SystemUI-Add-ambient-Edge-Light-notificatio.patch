@@ -1,7 +1,7 @@
-From 7fff08c26db029db45050ed0669fbacdaf447631 Mon Sep 17 00:00:00 2001
+From a4423f282a5d64db2341652648bfed63a4e8b34e Mon Sep 17 00:00:00 2001
 From: Daxandere <daxandere@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 17:18:55 +0000
-Subject: [PATCH] amethyst: SystemUI: Add ambient Edge Light notification
+Subject: [PATCH 7/8] amethyst: SystemUI: Add ambient Edge Light notification
  overlay
 
 Change-Id: I297d9ec39bad1be7d3f36b991d02beaf23e05c20

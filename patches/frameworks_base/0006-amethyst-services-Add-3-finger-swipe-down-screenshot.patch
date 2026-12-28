@@ -1,15 +1,15 @@
-From fa9ae2c140e342c8fe50f5fc5e6a6bdf7ed70872 Mon Sep 17 00:00:00 2001
+From 2375c118e8524a81daeb565a76b6ac04d5a56134 Mon Sep 17 00:00:00 2001
 From: Daxandere <daxandere@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 17:17:35 +0000
-Subject: [PATCH] amethyst: services: Add 3-finger swipe down screenshot
+Subject: [PATCH 6/8] amethyst: services: Add 3-finger swipe down screenshot
  gesture
 
 Change-Id: Id4f02fbacd1fcc1709619badbba9405be9fcddc3
 ---
  core/java/android/provider/Settings.java      |   9 +
  .../server/policy/PhoneWindowManager.java     |  33 ++
- .../policy/ThreeFingersSwipeListener.java     | 308 ++++++++++++++++++
- 3 files changed, 350 insertions(+)
+ .../policy/ThreeFingersSwipeListener.java     | 484 ++++++++++++++++++
+ 3 files changed, 526 insertions(+)
  create mode 100644 services/core/java/com/android/server/policy/ThreeFingersSwipeListener.java
 
 diff --git a/core/java/android/provider/Settings.java b/core/java/android/provider/Settings.java
@@ -120,10 +120,10 @@ index e17c6ae561d5..901cd87add98 100644
              postUpdateSettings();
 diff --git a/services/core/java/com/android/server/policy/ThreeFingersSwipeListener.java b/services/core/java/com/android/server/policy/ThreeFingersSwipeListener.java
 new file mode 100644
-index 000000000000..447535232e44
+index 000000000000..455994cb0b73
 --- /dev/null
 +++ b/services/core/java/com/android/server/policy/ThreeFingersSwipeListener.java
-@@ -0,0 +1,308 @@
+@@ -0,0 +1,484 @@
 +/*
 + * Copyright (C) 2019 The PixelExperience Project
 + * Copyright (C) 2024-2025 crDroid Android Project
@@ -143,11 +143,21 @@ index 000000000000..447535232e44
 +
 +package com.android.server.policy;
 +
++import android.content.BroadcastReceiver;
++import android.content.ComponentName;
 +import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
++import android.content.ServiceConnection;
 +import android.hardware.display.DisplayManager;
 +import android.hardware.input.InputManager;
 +import android.os.Handler;
++import android.os.IBinder;
++import android.os.Message;
++import android.os.Messenger;
 +import android.os.Process;
++import android.os.RemoteException;
++import android.os.UserHandle;
 +import android.util.DisplayMetrics;
 +import android.util.Slog;
 +import android.view.Display;
@@ -176,6 +186,15 @@ index 000000000000..447535232e44
 +    private static final int MAX_CREATE_ATTEMPTS = 5;
 +    private static final long CREATE_RETRY_DELAY_MS = 1000;
 +
++    private static final String ACTION_GAMESPACE_STATE_CHANGED =
++            "com.crdroid.gamespace.action.THREE_FINGER_STATE_CHANGED";
++    private static final ComponentName GAMESPACE_STATE_SERVICE = new ComponentName(
++            "com.crdroid.gamespace",
++            "com.crdroid.gamespace.gamebar.ThreeFingerStateService");
++    private static final int MSG_QUERY = 1;
++    private static final int MSG_STATE = 2;
++    private static final String KEY_SUPPRESSED = "suppressed";
++
 +    private final Context mContext;
 +    private final Callbacks mCallbacks;
 +    private final Handler mHandler;
@@ -197,6 +216,49 @@ index 000000000000..447535232e44
 +    private InputEventReceiver mInputEventReceiver;
 +    private boolean mDisplayListenerRegistered;
 +    private boolean mLoggedCreate;
++    private boolean mSuppressed;
++    private boolean mGameSpaceReceiverRegistered;
++    private boolean mGameSpaceBound;
++    private Messenger mGameSpaceService;
++    private Messenger mGameSpaceReplyMessenger;
++
++    private final BroadcastReceiver mGameSpaceReceiver = new BroadcastReceiver() {
++        @Override
++        public void onReceive(Context context, Intent intent) {
++            if (intent == null) {
++                return;
++            }
++            final String action = intent.getAction();
++            if (ACTION_GAMESPACE_STATE_CHANGED.equals(action)) {
++                queryGameSpaceState();
++            } else if (Intent.ACTION_SCREEN_OFF.equals(action)) {
++                resetGameSpaceSuppression();
++            }
++        }
++    };
++
++    private final ServiceConnection mGameSpaceConnection = new ServiceConnection() {
++        @Override
++        public void onServiceConnected(ComponentName name, IBinder service) {
++            mGameSpaceService = new Messenger(service);
++            sendGameSpaceQuery();
++        }
++
++        @Override
++        public void onServiceDisconnected(ComponentName name) {
++            resetGameSpaceSuppression();
++        }
++
++        @Override
++        public void onBindingDied(ComponentName name) {
++            resetGameSpaceSuppression();
++        }
++
++        @Override
++        public void onNullBinding(ComponentName name) {
++            resetGameSpaceSuppression();
++        }
++    };
 +
 +    private final DisplayManager.DisplayListener mDisplayListener =
 +            new DisplayManager.DisplayListener() {
@@ -247,8 +309,13 @@ index 000000000000..447535232e44
 +            // Log the first successful creation; silent recreations on wake up are not logged.
 +            mLoggedCreate = false;
 +            registerDisplayListener();
++            registerGameSpaceReceiver();
 +            createMonitor();
++            queryGameSpaceState();
 +        } else {
++            unregisterGameSpaceReceiver();
++            unbindGameSpace();
++            mSuppressed = false;
 +            unregisterDisplayListener();
 +            disposeMonitor();
 +            Slog.i(TAG, "Input monitor disposed");
@@ -263,11 +330,14 @@ index 000000000000..447535232e44
 +        mCreateAttempts = 0;
 +        mThreeGestureState = THREE_GESTURE_STATE_NONE;
 +        disposeMonitor();
-+        createMonitor();
++        if (!mSuppressed) {
++            createMonitor();
++        }
++        queryGameSpaceState();
 +    }
 +
 +    private void createMonitor() {
-+        if (!mEnabled || mInputMonitor != null) {
++        if (!mEnabled || mSuppressed || mInputMonitor != null) {
 +            return;
 +        }
 +        try {
@@ -337,6 +407,109 @@ index 000000000000..447535232e44
 +        mDisplayListenerRegistered = false;
 +    }
 +
++    private void registerGameSpaceReceiver() {
++        if (mGameSpaceReceiverRegistered) {
++            return;
++        }
++        final IntentFilter filter = new IntentFilter();
++        filter.addAction(ACTION_GAMESPACE_STATE_CHANGED);
++        filter.addAction(Intent.ACTION_SCREEN_OFF);
++        mContext.registerReceiverForAllUsers(
++                mGameSpaceReceiver, filter, null, mHandler, Context.RECEIVER_EXPORTED);
++        mGameSpaceReceiverRegistered = true;
++    }
++
++    private void unregisterGameSpaceReceiver() {
++        if (!mGameSpaceReceiverRegistered) {
++            return;
++        }
++        try {
++            mContext.unregisterReceiver(mGameSpaceReceiver);
++        } catch (IllegalArgumentException ignored) {
++        }
++        mGameSpaceReceiverRegistered = false;
++    }
++
++    private void queryGameSpaceState() {
++        if (!mEnabled) {
++            return;
++        }
++        if (mGameSpaceService != null) {
++            sendGameSpaceQuery();
++            return;
++        }
++        if (mGameSpaceBound) {
++            return;
++        }
++        try {
++            final Intent intent = new Intent().setComponent(GAMESPACE_STATE_SERVICE);
++            mGameSpaceBound = mContext.bindServiceAsUser(
++                    intent, mGameSpaceConnection, Context.BIND_AUTO_CREATE,
++                    mHandler, UserHandle.CURRENT);
++            if (!mGameSpaceBound) {
++                setSuppressedInternal(false);
++            }
++        } catch (SecurityException e) {
++            Slog.w(TAG, "Unable to bind GameSpace three-finger state service", e);
++            mGameSpaceBound = false;
++            setSuppressedInternal(false);
++        }
++    }
++
++    private void sendGameSpaceQuery() {
++        if (mGameSpaceService == null) {
++            return;
++        }
++        if (mGameSpaceReplyMessenger == null) {
++            mGameSpaceReplyMessenger = new Messenger(new Handler(mHandler.getLooper(), msg -> {
++                if (msg.what == MSG_STATE && msg.getData() != null) {
++                    setSuppressedInternal(msg.getData().getBoolean(KEY_SUPPRESSED, false));
++                }
++                return true;
++            }));
++        }
++        final Message msg = Message.obtain(null, MSG_QUERY);
++        msg.replyTo = mGameSpaceReplyMessenger;
++        try {
++            mGameSpaceService.send(msg);
++        } catch (RemoteException e) {
++            Slog.w(TAG, "GameSpace three-finger state query failed", e);
++            resetGameSpaceSuppression();
++        }
++    }
++
++    private void unbindGameSpace() {
++        mGameSpaceService = null;
++        if (mGameSpaceBound) {
++            mGameSpaceBound = false;
++            try {
++                mContext.unbindService(mGameSpaceConnection);
++            } catch (IllegalArgumentException ignored) {
++            }
++        }
++    }
++
++    private void resetGameSpaceSuppression() {
++        unbindGameSpace();
++        setSuppressedInternal(false);
++    }
++
++    private void setSuppressedInternal(boolean suppressed) {
++        if (mSuppressed == suppressed) {
++            return;
++        }
++        mSuppressed = suppressed;
++        mHandler.removeCallbacks(mCreateMonitorRunnable);
++        mCreateAttempts = 0;
++        mThreeGestureState = THREE_GESTURE_STATE_NONE;
++        if (mSuppressed) {
++            disposeMonitor();
++            Slog.i(TAG, "Input monitor suppressed by GameSpace");
++        } else if (mEnabled) {
++            createMonitor();
++        }
++    }
++
 +    private void updateDisplayMetrics() {
 +        final Display display = mDisplayManager != null
 +                ? mDisplayManager.getDisplay(Display.DEFAULT_DISPLAY) : null;
@@ -357,6 +530,9 @@ index 000000000000..447535232e44
 +    }
 +
 +    private void onPointerEvent(MotionEvent event) {
++        if (mSuppressed) {
++            return;
++        }
 +        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
 +            changeThreeGestureState(THREE_GESTURE_STATE_NONE);
 +        } else if (mThreeGestureState == THREE_GESTURE_STATE_NONE && event.getPointerCount() == 3) {
