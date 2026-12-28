@@ -1,4 +1,4 @@
-From 6a01572d3ba90166e0830ce4fe4781b7b5167858 Mon Sep 17 00:00:00 2001
+From 7fff08c26db029db45050ed0669fbacdaf447631 Mon Sep 17 00:00:00 2001
 From: Daxandere <daxandere@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 17:18:55 +0000
 Subject: [PATCH] amethyst: SystemUI: Add ambient Edge Light notification
@@ -13,9 +13,10 @@ Change-Id: I297d9ec39bad1be7d3f36b991d02beaf23e05c20
  .../systemui/dagger/SysUIComponent.java       |   4 +
  .../edgelight/EdgeLightSettingsRepository.kt  | 112 +++
  .../systemui/edgelight/EdgeLightView.kt       | 701 ++++++++++++++++++
- .../edgelight/EdgeLightViewController.kt      | 205 +++++
+ .../edgelight/EdgeLightViewController.kt      | 220 ++++++
  .../NotificationPanelViewController.java      |   3 +
  .../shade/QuickSettingsControllerImpl.java    |   2 +
+ .../statusbar/NotificationListener.java       |   5 +
  .../StatusBarStateControllerImpl.java         |   2 +
  .../statusbar/phone/CentralSurfacesImpl.java  |  55 +-
  .../statusbar/phone/DozeServiceHost.java      |   3 +
@@ -23,7 +24,7 @@ Change-Id: I297d9ec39bad1be7d3f36b991d02beaf23e05c20
  .../com/android/systemui/util/ScrimUtils.kt   | 234 ++++++
  .../systemui/util/WeakListenerManager.kt      | 104 +++
  .../phone/CentralSurfacesImplTest.java        |   4 +-
- 17 files changed, 1495 insertions(+), 2 deletions(-)
+ 18 files changed, 1515 insertions(+), 2 deletions(-)
  create mode 100644 packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightSettingsRepository.kt
  create mode 100644 packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightView.kt
  create mode 100644 packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightViewController.kt
@@ -1011,10 +1012,10 @@ index 000000000000..9f8e75a7a4f4
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightViewController.kt b/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightViewController.kt
 new file mode 100644
-index 000000000000..f2d93c2e9b31
+index 000000000000..9dd6c530e645
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightViewController.kt
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,220 @@
 +/*
 + * Copyright (C) 2025 The AxionAOSP Project
 + *
@@ -1070,6 +1071,7 @@ index 000000000000..f2d93c2e9b31
 +
 +    private var isDozing = false
 +    private var keyguardShowing = false
++    private var isListenerRegistered = false
 +
 +    private var lastNotificationKey: String? = null
 +    private var lastNotificationText: CharSequence? = null
@@ -1102,14 +1104,28 @@ index 000000000000..f2d93c2e9b31
 +            else -> Utils.getColorAccentDefaultColor(context)
 +        }
 +
++    private fun registerNotificationHandler() {
++        if (!isListenerRegistered) {
++            listener.addNotificationHandler(this)
++            isListenerRegistered = true
++        }
++    }
++
++    private fun unregisterNotificationHandler() {
++        if (isListenerRegistered) {
++            listener.removeNotificationHandler(this)
++            isListenerRegistered = false
++        }
++    }
++
 +    private fun updateView() {
 +        if (!currentSettings.isEnabled) {
 +            edgeLightView.pulseRunning = false
 +            edgeLightView.visible = false
-+            listener.removeNotificationHandler(this)
++            unregisterNotificationHandler()
 +            return
 +        }
-+        if (keyguardShowing) listener.addNotificationHandler(this)
++        if (keyguardShowing) registerNotificationHandler()
 +        edgeLightView.paintColor = getColor()
 +        edgeLightView.userPulseCount = currentSettings.pulseCount
 +        edgeLightView.userStrokeWidth = currentSettings.strokeWidth
@@ -1161,9 +1177,9 @@ index 000000000000..f2d93c2e9b31
 +        if (!showing) {
 +            edgeLightView.pulseRunning = false
 +            edgeLightView.visible = false
-+            listener.removeNotificationHandler(this)
++            unregisterNotificationHandler()
 +        } else {
-+            listener.addNotificationHandler(this)
++            registerNotificationHandler()
 +            updateView()
 +        }
 +    }
@@ -1268,6 +1284,22 @@ index aca00f2446cd..9c83b8f6468c 100644
              mQs.setQsVisible(qsVisible);
              if (mEnableClipping) {
                  mQs.setFancyClipping(
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/NotificationListener.java b/packages/SystemUI/src/com/android/systemui/statusbar/NotificationListener.java
+index 9099c29c6323..fdc5499191bb 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/NotificationListener.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/NotificationListener.java
+@@ -100,6 +100,11 @@ public class NotificationListener extends NotificationListenerWithPlugins implem
+         mNotificationHandlers.add(handler);
+     }
+ 
++    /** Unregisters a listener previously added via {@link #addNotificationHandler}. */
++    public void removeNotificationHandler(NotificationHandler handler) {
++        mNotificationHandlers.remove(handler);
++    }
++
+     @Override
+     public void onListenerConnected() {
+         if (DEBUG) Log.d(TAG, "onListenerConnected");
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/StatusBarStateControllerImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/StatusBarStateControllerImpl.java
 index cbeb31a824a3..115043279390 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/StatusBarStateControllerImpl.java
