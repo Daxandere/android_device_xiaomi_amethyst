@@ -30,4 +30,13 @@
   <project name="LineageOS/android_hardware_xiaomi"
            path="hardware/xiaomi"
            revision="lineage-24.0" />
+
+  <!-- Optional GameSpace (exp/los24-extras); pinned to upstream Evolution-X cnb SHA.
+       Uncomment and define the source remote if building with packages/apps/GameSpace.
+  <remote name="evox" fetch="https://github.com/Evolution-X" />
+  <project name="packages_apps_GameSpace"
+           path="packages/apps/GameSpace"
+           remote="evox"
+           revision="50da9aef2fb407ce855a8fb54b90836e7bb2bd74" />
+  -->
 </manifest>

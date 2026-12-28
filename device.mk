@@ -490,6 +490,8 @@ $(call inherit-product-if-exists, vendor/gapps/arm64/arm64-vendor.mk)
 PRODUCT_PACKAGES += \
     XiaomiParts
 
-# GameSpace
+# GameSpace (optional extra; included when packages/apps/GameSpace is present)
+ifneq ($(wildcard packages/apps/GameSpace),)
 PRODUCT_PACKAGES += \
     GameSpace
+endif
