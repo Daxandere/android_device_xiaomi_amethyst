@@ -1,0 +1,1834 @@
+From 6a01572d3ba90166e0830ce4fe4781b7b5167858 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 17:18:55 +0000
+Subject: [PATCH] amethyst: SystemUI: Add ambient Edge Light notification
+ overlay
+
+Change-Id: I297d9ec39bad1be7d3f36b991d02beaf23e05c20
+---
+ .../display/AmbientDisplayConfiguration.java  |   7 +
+ core/java/android/provider/Settings.java      |  49 ++
+ packages/SystemUI/res/values/ids.xml          |   3 +
+ .../keyguard/KeyguardUpdateMonitor.java       |   5 +
+ .../systemui/dagger/SysUIComponent.java       |   4 +
+ .../edgelight/EdgeLightSettingsRepository.kt  | 112 +++
+ .../systemui/edgelight/EdgeLightView.kt       | 701 ++++++++++++++++++
+ .../edgelight/EdgeLightViewController.kt      | 205 +++++
+ .../NotificationPanelViewController.java      |   3 +
+ .../shade/QuickSettingsControllerImpl.java    |   2 +
+ .../StatusBarStateControllerImpl.java         |   2 +
+ .../statusbar/phone/CentralSurfacesImpl.java  |  55 +-
+ .../statusbar/phone/DozeServiceHost.java      |   3 +
+ .../policy/KeyguardStateControllerImpl.java   |   4 +
+ .../com/android/systemui/util/ScrimUtils.kt   | 234 ++++++
+ .../systemui/util/WeakListenerManager.kt      | 104 +++
+ .../phone/CentralSurfacesImplTest.java        |   4 +-
+ 17 files changed, 1495 insertions(+), 2 deletions(-)
+ create mode 100644 packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightSettingsRepository.kt
+ create mode 100644 packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightView.kt
+ create mode 100644 packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightViewController.kt
+ create mode 100644 packages/SystemUI/src/com/android/systemui/util/ScrimUtils.kt
+ create mode 100644 packages/SystemUI/src/com/android/systemui/util/WeakListenerManager.kt
+
+diff --git a/core/java/android/hardware/display/AmbientDisplayConfiguration.java b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
+index 3dde2e46f72b..824b7819f955 100644
+--- a/core/java/android/hardware/display/AmbientDisplayConfiguration.java
++++ b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
+@@ -94,6 +94,7 @@ public class AmbientDisplayConfiguration {
+         return pulseOnNotificationEnabled(user)
+                 || pulseOnLongPressEnabled(user)
+                 || alwaysOnEnabled(user)
++                || edgeLightEnabled(user)
+                 || wakeLockScreenGestureEnabled(user)
+                 || wakeDisplayGestureEnabled(user)
+                 || pickupGestureEnabled(user)
+@@ -128,6 +129,12 @@ public class AmbientDisplayConfiguration {
+         return mContext.getResources().getBoolean(R.bool.config_dozePulsePickup);
+     }
+ 
++    /** @hide */
++    public boolean edgeLightEnabled(int user) {
++        return Settings.System.getIntForUser(mContext.getContentResolver(),
++                Settings.System.EDGE_LIGHT_ENABLED, 0, user) != 0;
++    }
++
+     /** @hide */
+     public boolean tapGestureEnabled(int user) {
+         return boolSetting(Settings.Secure.DOZE_TAP_SCREEN_GESTURE, user,
+diff --git a/core/java/android/provider/Settings.java b/core/java/android/provider/Settings.java
+index ce358f152547..df7c63d9e03b 100644
+--- a/core/java/android/provider/Settings.java
++++ b/core/java/android/provider/Settings.java
+@@ -6896,6 +6896,55 @@ public final class Settings {
+         @Readable
+         public static final String THREE_FINGER_GESTURE = "three_finger_gesture";
+ 
++        /**
++         * Whether edge light is enabled
++         * @hide
++         */
++        @Readable
++        public static final String EDGE_LIGHT_ENABLED = "edge_light_enabled";
++
++        /**
++         * Color mode of edge light
++         * @hide
++         */
++        @Readable
++        public static final String EDGE_LIGHT_COLOR_MODE = "edge_light_color_mode";
++
++        /**
++         * Custom color (ARGB int) for edge light
++         * @hide
++         */
++        @Readable
++        public static final String EDGE_LIGHT_CUSTOM_COLOR = "edge_light_custom_color";
++
++        /**
++         * Pulse count for edge light
++         * @hide
++         */
++        @Readable
++        public static final String EDGE_LIGHT_PULSE_COUNT = "edge_light_pulse_count";
++
++        /**
++         * Stroke width for edge light
++         * @hide
++         */
++        @Readable
++        public static final String EDGE_LIGHT_STROKE_WIDTH = "edge_light_stroke_width";
++
++        /**
++         * Style for edge light (default/rounded)
++         * @hide
++         */
++        @Readable
++        public static final String EDGE_LIGHT_STYLE = "edge_light_style";
++
++        /**
++         * Animation effect for edge light
++         * @hide
++         */
++        @Readable
++        public static final String EDGE_LIGHT_ANIMATION_EFFECT = "edge_light_animation_effect";
++
+         /**
+          * IMPORTANT: If you add a new public settings you also have to add it to
+          * PUBLIC_SETTINGS below. If the new setting is hidden you have to add
+diff --git a/packages/SystemUI/res/values/ids.xml b/packages/SystemUI/res/values/ids.xml
+index 626d911bd8ef..2de6c459f4e9 100644
+--- a/packages/SystemUI/res/values/ids.xml
++++ b/packages/SystemUI/res/values/ids.xml
+@@ -313,4 +313,7 @@
+ 
+     <!-- Identifier for the phishing animated smart action. -->
+     <item type="id" name="is_phishing_animated_action" />
++
++    <!-- Custom overlay on lockscreen/doze -->
++    <item type="id" name="custom_overlay_container" />
+ </resources>
+diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java b/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java
+index 2fc69dafed82..97f37c31c117 100644
+--- a/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java
++++ b/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java
+@@ -172,6 +172,7 @@ import com.android.systemui.telephony.TelephonyListenerManager;
+ import com.android.systemui.user.domain.interactor.SelectedUserInteractor;
+ import com.android.systemui.util.Assert;
+ import com.android.systemui.util.kotlin.JavaAdapter;
++import com.android.systemui.util.ScrimUtils;
+ 
+ import dalvik.annotation.optimization.NeverCompile;
+ 
+@@ -2119,6 +2120,8 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
+             }
+         }
+         Trace.endSection();
++
++        ScrimUtils.get().onStartedWakingUp();
+     }
+ 
+     protected void handleStartedGoingToSleep(int arg1) {
+@@ -2155,6 +2158,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
+     private void handleScreenTurnedOff() {
+         Assert.isMainThread();
+         mHardwareFingerprintUnavailableRetryCount = 0;
++        ScrimUtils.get().onScreenTurnedOff();
+     }
+ 
+     private void handleDreamingStateChanged(int dreamStart) {
+@@ -2753,6 +2757,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
+         public void onUserChanged(int newUser, Context userContext) {
+             mHandler.sendMessage(mHandler.obtainMessage(MSG_USER_SWITCH_COMPLETE,
+                     newUser, 0));
++            ScrimUtils.get().onUserChanged();
+         }
+     };
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/dagger/SysUIComponent.java b/packages/SystemUI/src/com/android/systemui/dagger/SysUIComponent.java
+index e4a015eb80b5..027dadf7db9c 100644
+--- a/packages/SystemUI/src/com/android/systemui/dagger/SysUIComponent.java
++++ b/packages/SystemUI/src/com/android/systemui/dagger/SysUIComponent.java
+@@ -29,6 +29,7 @@ import com.android.systemui.dagger.qualifiers.Background;
+ import com.android.systemui.dagger.qualifiers.Main;
+ import com.android.systemui.dagger.qualifiers.PerUser;
+ import com.android.systemui.dump.DumpManager;
++import com.android.systemui.edgelight.EdgeLightViewController;
+ import com.android.systemui.keyguard.KeyguardSliceProvider;
+ import com.android.systemui.people.PeopleProvider;
+ import com.android.systemui.settings.MultiUserUtilsModule;
+@@ -236,4 +237,7 @@ public interface SysUIComponent {
+      * Member injection into the supplied argument.
+      */
+     void inject(PeopleProvider peopleProvider);
++
++    @SysUISingleton
++    EdgeLightViewController edgeLightViewController();
+ }
+diff --git a/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightSettingsRepository.kt b/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightSettingsRepository.kt
+new file mode 100644
+index 000000000000..73272a2aad5a
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightSettingsRepository.kt
+@@ -0,0 +1,112 @@
++/*
++ * Copyright (C) 2025 The AxionAOSP Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package com.android.systemui.edgelight
++
++import android.content.ContentResolver
++import android.content.Context
++import android.database.ContentObserver
++import android.graphics.Color
++import android.net.Uri
++import android.os.Handler
++import android.os.Looper
++import android.os.UserHandle
++import android.provider.Settings
++import kotlinx.coroutines.channels.awaitClose
++import kotlinx.coroutines.flow.*
++import kotlinx.coroutines.flow.combine
++
++data class EdgeLightSettings(
++    val isEnabled: Boolean,
++    val colorMode: String,
++    val customColor: Int,
++    val pulseCount: Int,
++    val strokeWidth: Int,
++    val edgeStyle: String,
++    val animationEffect: String
++)
++
++class EdgeLightSettingsRepository(context: Context) {
++
++    private val resolver: ContentResolver = context.contentResolver
++
++    private val DEFAULT_CUSTOM_COLOR = Color.WHITE
++
++    val settingsFlow: Flow<EdgeLightSettings> = combine(
++        observeSettingInt(SETTING_ENABLED, 0),
++        observeSettingString(SETTING_COLOR_MODE, "accent"),
++        observeSettingInt(SETTING_CUSTOM_COLOR, DEFAULT_CUSTOM_COLOR),
++        observeSettingInt(SETTING_PULSE_COUNT, 3),
++        observeSettingInt(SETTING_STROKE_WIDTH, 8),
++        observeSettingString(SETTING_EDGE_STYLE, "default"),
++        observeSettingString(SETTING_ANIMATION_EFFECT, "none")
++    ) { flows: Array<Any?> ->
++        val enabled = flows[0] as Int
++        val mode = flows[1] as String
++        val color = flows[2] as Int
++        val pulses = flows[3] as Int
++        val width = flows[4] as Int
++        val style = flows[5] as String
++        val effect = flows[6] as String
++
++        val pulsesClamped = pulses.coerceIn(1, 5)
++        val widthClamped = width.coerceIn(2, 32)
++        EdgeLightSettings(enabled == 1, mode, color, pulsesClamped, widthClamped, style, effect)
++    }.distinctUntilChanged()
++
++    fun currentSettings(): EdgeLightSettings = EdgeLightSettings(
++        isEnabled = Settings.System.getIntForUser(resolver, SETTING_ENABLED, 0, UserHandle.USER_CURRENT) == 1,
++        colorMode = Settings.System.getStringForUser(resolver, SETTING_COLOR_MODE, UserHandle.USER_CURRENT) ?: "accent",
++        customColor = Settings.System.getIntForUser(resolver, SETTING_CUSTOM_COLOR, DEFAULT_CUSTOM_COLOR, UserHandle.USER_CURRENT),
++        pulseCount = Settings.System.getIntForUser(resolver, SETTING_PULSE_COUNT, 3, UserHandle.USER_CURRENT),
++        strokeWidth = Settings.System.getIntForUser(resolver, SETTING_STROKE_WIDTH, 8, UserHandle.USER_CURRENT),
++        edgeStyle = Settings.System.getStringForUser(resolver, SETTING_EDGE_STYLE, UserHandle.USER_CURRENT) ?: "default",
++        animationEffect = Settings.System.getStringForUser(resolver, SETTING_ANIMATION_EFFECT, UserHandle.USER_CURRENT) ?: "none"
++    )
++
++    private fun observeSettingInt(key: String, default: Int): Flow<Int> = callbackFlow {
++        val uri = Settings.System.getUriFor(key)
++        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
++            override fun onChange(selfChange: Boolean, uri: Uri?) {
++                trySend(Settings.System.getIntForUser(resolver, key, default, UserHandle.USER_CURRENT))
++            }
++        }
++        resolver.registerContentObserver(uri, false, observer, UserHandle.USER_ALL)
++        trySend(Settings.System.getIntForUser(resolver, key, default, UserHandle.USER_CURRENT))
++        awaitClose { resolver.unregisterContentObserver(observer) }
++    }.distinctUntilChanged()
++
++    private fun observeSettingString(key: String, default: String): Flow<String> = callbackFlow {
++        val uri = Settings.System.getUriFor(key)
++        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
++            override fun onChange(selfChange: Boolean, uri: Uri?) {
++                trySend(Settings.System.getStringForUser(resolver, key, UserHandle.USER_CURRENT) ?: default)
++            }
++        }
++        resolver.registerContentObserver(uri, false, observer, UserHandle.USER_ALL)
++        trySend(Settings.System.getStringForUser(resolver, key, UserHandle.USER_CURRENT) ?: default)
++        awaitClose { resolver.unregisterContentObserver(observer) }
++    }.distinctUntilChanged()
++
++    companion object {
++        private const val SETTING_ENABLED = Settings.System.EDGE_LIGHT_ENABLED
++        private const val SETTING_COLOR_MODE = Settings.System.EDGE_LIGHT_COLOR_MODE
++        private const val SETTING_CUSTOM_COLOR = Settings.System.EDGE_LIGHT_CUSTOM_COLOR
++        private const val SETTING_PULSE_COUNT = Settings.System.EDGE_LIGHT_PULSE_COUNT
++        private const val SETTING_STROKE_WIDTH = Settings.System.EDGE_LIGHT_STROKE_WIDTH
++        private const val SETTING_EDGE_STYLE = Settings.System.EDGE_LIGHT_STYLE
++        private const val SETTING_ANIMATION_EFFECT = Settings.System.EDGE_LIGHT_ANIMATION_EFFECT
++    }
++}
+diff --git a/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightView.kt b/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightView.kt
+new file mode 100644
+index 000000000000..9f8e75a7a4f4
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightView.kt
+@@ -0,0 +1,701 @@
++/*
++ * Copyright (C) 2025 The AxionAOSP Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package com.android.systemui.edgelight
++
++import android.animation.Animator
++import android.animation.AnimatorListenerAdapter
++import android.animation.ValueAnimator
++import android.content.Context
++import android.graphics.Canvas
++import android.graphics.LinearGradient
++import android.graphics.Matrix
++import android.graphics.Paint
++import android.graphics.Path
++import android.graphics.PathMeasure
++import android.graphics.RectF
++import android.graphics.Shader
++import android.graphics.SweepGradient
++import android.widget.FrameLayout
++import androidx.core.view.isVisible
++import com.android.systemui.res.R
++import kotlin.math.sin
++import kotlin.math.cos
++import kotlin.math.PI
++import kotlin.random.Random
++
++class EdgeLightView(context: Context) : FrameLayout(context) {
++
++    var userStrokeWidth: Int = 8
++        set(value) {
++            field = value.coerceIn(2, 32)
++            edgePaint.strokeWidth = field * resources.displayMetrics.density
++            invalidate()
++        }
++
++    var edgeStyle: String = STYLE_DEFAULT
++        set(value) {
++            field = value
++            if (useRainbowGradient) updateRainbowGradient()
++            invalidate()
++        }
++
++    var animationEffect: String = EFFECT_NONE
++
++    private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        style = Paint.Style.STROKE
++        strokeCap = Paint.Cap.BUTT
++    }
++
++    private val totalPulseDuration =
++        resources.getInteger(R.integer.doze_pulse_duration_visible).toLong()
++
++    var userPulseCount: Int = 3
++        set(value) {
++            field = value.coerceIn(1, 5)
++        }
++
++    private val fadeFraction = 0.2f
++    private val MIN_SEGMENTS = 3
++
++    private var pulseAnimator: ValueAnimator? = null
++    private var rainbowAnimator: ValueAnimator? = null
++    private var effectAnimator: ValueAnimator? = null
++    private var rainbowRotation: Float = 0f
++    private var effectProgress: Float = 0f
++
++    private val sparkles = mutableListOf<Sparkle>()
++
++    private val roundedPath = Path()
++    private val roundedRect = RectF()
++    private val pathMeasure = PathMeasure()
++    private val effectPath = Path()
++    private val effectPaint = Paint()
++    private val posTmp = FloatArray(2)
++    private val tanTmp = FloatArray(2)
++    private val shaderMatrix = Matrix()
++    private var rainbowShader: Shader? = null
++    private var fadeShader: LinearGradient? = null
++    private var fadeShaderColor = 0
++    private var fadeShaderLength = 0f
++    private var fadeShaderCentered = false
++    private var cornerRadius: Float = 0f
++    private var pathLength: Float = 0f
++
++    private var useRainbowGradient = false
++
++    var visible: Boolean
++        get() = isVisible
++        set(value) { isVisible = value }
++
++    var paintColor: Int
++        get() = edgePaint.color
++        set(value) {
++            if (value != COLOR_RAINBOW) {
++                useRainbowGradient = false
++                edgePaint.shader = null
++                edgePaint.color = value
++                edgePaint.alpha = 255
++            } else {
++                useRainbowGradient = true
++                updateRainbowGradient()
++            }
++            invalidate()
++        }
++
++    var pulseRunning: Boolean
++        get() = pulseAnimator?.isRunning == true
++        set(value) {
++            if (value && !pulseRunning) {
++                startPulse()
++                startEffectAnimation()
++                startRainbowAnimation()
++            } else if (!value) {
++                stopRainbowAnimation()
++                stopEffectAnimation()
++                stopPulse()
++                visible = false
++            }
++        }
++
++    init {
++        layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
++        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
++        setWillNotDraw(false)
++        visible = false
++
++        cornerRadius = try {
++            resources.getDimension(
++                resources.getIdentifier("rounded_corner_radius", "dimen", "android")
++            )
++        } catch (e: Exception) {
++            32f * resources.displayMetrics.density
++        }
++
++        edgePaint.strokeWidth = userStrokeWidth * resources.displayMetrics.density
++    }
++
++    private fun startPulse() {
++        visible = true
++        alpha = 0f
++
++        val totalSegments = maxOf(userPulseCount, MIN_SEGMENTS)
++        val active = BooleanArray(totalSegments)
++
++        for (i in 0 until userPulseCount) {
++            val idx = (((i + 0.5f) * totalSegments) / userPulseCount).toInt()
++                .coerceIn(0, totalSegments - 1)
++            active[idx] = true
++        }
++
++        pulseAnimator = ValueAnimator.ofFloat(0f, totalSegments.toFloat()).apply {
++            duration = totalPulseDuration
++            addUpdateListener { animator ->
++                val progress = animator.animatedValue as Float
++                val segmentIndex = progress.toInt().coerceIn(0, totalSegments - 1)
++                val fraction = progress - segmentIndex
++
++                if (active[segmentIndex]) {
++                    alpha = when {
++                        fraction < fadeFraction -> fraction / fadeFraction
++                        fraction > 1f - fadeFraction -> (1f - fraction) / fadeFraction
++                        else -> 1f
++                    }
++                } else {
++                    alpha = 0f
++                }
++            }
++            addListener(object : AnimatorListenerAdapter() {
++                override fun onAnimationEnd(animation: Animator) {
++                    visible = false
++                    pulseAnimator = null
++                    stopEffectAnimation()
++                    stopRainbowAnimation()
++                }
++
++                override fun onAnimationCancel(animation: Animator) {
++                    visible = false
++                    pulseAnimator = null
++                }
++            })
++            repeatCount = 0
++            start()
++        }
++    }
++
++    private fun stopPulse() {
++        pulseAnimator?.cancel()
++        pulseAnimator = null
++    }
++
++    override fun onDetachedFromWindow() {
++        super.onDetachedFromWindow()
++        stopRainbowAnimation()
++        stopEffectAnimation()
++        stopPulse()
++    }
++
++    override fun onDraw(canvas: Canvas) {
++        super.onDraw(canvas)
++
++        when (edgeStyle) {
++            STYLE_ROUNDED -> drawRoundedEdges(canvas)
++            else -> drawDefaultEdges(canvas)
++        }
++    }
++
++    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
++        super.onSizeChanged(w, h, oldw, oldh)
++        if (useRainbowGradient) {
++            updateRainbowGradient()
++            invalidate()
++        }
++    }
++
++    private fun drawDefaultEdges(canvas: Canvas) {
++        val halfStroke = edgePaint.strokeWidth / 2
++        edgePaint.strokeCap = Paint.Cap.BUTT
++
++        when (animationEffect) {
++            EFFECT_BREATHING -> applyBreathingEffect()
++            EFFECT_WAVE -> drawWaveEffect(canvas)
++            EFFECT_SPARKLE -> drawSparkleEffect(canvas)
++            EFFECT_CHASE -> drawChaseEffect(canvas)
++            EFFECT_COMET -> drawCometEffect(canvas)
++            else -> {
++                edgePaint.alpha = 255
++                edgePaint.maskFilter = null
++                canvas.drawLine(halfStroke, 0f, halfStroke, height.toFloat(), edgePaint)
++                canvas.drawLine(width - halfStroke, 0f, width - halfStroke, height.toFloat(), edgePaint)
++            }
++        }
++    }
++
++    private fun drawRoundedEdges(canvas: Canvas) {
++        val halfStroke = edgePaint.strokeWidth / 2
++        edgePaint.strokeCap = Paint.Cap.ROUND
++
++        roundedRect.set(
++            halfStroke,
++            halfStroke,
++            width.toFloat() - halfStroke,
++            height.toFloat() - halfStroke
++        )
++
++        roundedPath.reset()
++        roundedPath.addRoundRect(
++            roundedRect,
++            cornerRadius,
++            cornerRadius,
++            Path.Direction.CW
++        )
++
++        when (animationEffect) {
++            EFFECT_BREATHING -> {
++                applyBreathingEffect()
++                canvas.drawPath(roundedPath, edgePaint)
++            }
++            EFFECT_WAVE -> drawWaveEffectRounded(canvas)
++            EFFECT_SPARKLE -> drawSparkleEffectRounded(canvas)
++            EFFECT_CHASE -> drawChaseEffectRounded(canvas)
++            EFFECT_COMET -> drawCometEffectRounded(canvas)
++            else -> {
++                edgePaint.alpha = 255
++                edgePaint.maskFilter = null
++                canvas.drawPath(roundedPath, edgePaint)
++            }
++        }
++    }
++
++    private fun applyBreathingEffect() {
++        val cycle = sin(effectProgress * 2 * PI).toFloat()
++        val normalizedCycle = (cycle + 1f) / 2f
++
++        edgePaint.alpha = (155 + (normalizedCycle * 100)).toInt().coerceIn(0, 255)
++        edgePaint.strokeWidth = (userStrokeWidth * resources.displayMetrics.density) * (0.7f + normalizedCycle * 0.6f)
++        edgePaint.maskFilter = null
++    }
++
++    private fun drawWaveEffect(canvas: Canvas) {
++        val halfStroke = edgePaint.strokeWidth / 2
++        val segments = 50
++        val waveHeight = width * 0.05f
++
++        edgePaint.alpha = 255
++        edgePaint.maskFilter = null
++
++        for (i in 0 until segments) {
++            val y1 = (i.toFloat() / segments) * height
++            val y2 = ((i + 1).toFloat() / segments) * height
++            val offset1 = sin((effectProgress * 2 * PI + (i.toFloat() / segments) * 2 * PI)).toFloat() * waveHeight
++            val offset2 = sin((effectProgress * 2 * PI + ((i + 1).toFloat() / segments) * 2 * PI)).toFloat() * waveHeight
++
++            canvas.drawLine(halfStroke + offset1, y1, halfStroke + offset2, y2, edgePaint)
++        }
++
++        for (i in 0 until segments) {
++            val y1 = (i.toFloat() / segments) * height
++            val y2 = ((i + 1).toFloat() / segments) * height
++            val offset1 = sin((effectProgress * 2 * PI + (i.toFloat() / segments) * 2 * PI)).toFloat() * waveHeight
++            val offset2 = sin((effectProgress * 2 * PI + ((i + 1).toFloat() / segments) * 2 * PI)).toFloat() * waveHeight
++
++            canvas.drawLine(width - halfStroke + offset1, y1, width - halfStroke + offset2, y2, edgePaint)
++        }
++    }
++
++    private fun drawWaveEffectRounded(canvas: Canvas) {
++        edgePaint.alpha = 255
++        edgePaint.maskFilter = null
++
++        val measure = pathMeasure.apply { setPath(roundedPath, false) }
++        pathLength = measure.length
++        val segments = 100
++        val waveAmplitude = edgePaint.strokeWidth * 0.5f
++
++        val wavePath = effectPath.apply { reset() }
++        val pos = posTmp
++        val tan = tanTmp
++        for (i in 0..segments) {
++            val distance = (i.toFloat() / segments) * pathLength
++            measure.getPosTan(distance, pos, tan)
++
++            val waveOffset = sin((effectProgress * 2 * PI + (i.toFloat() / segments) * 4 * PI)).toFloat() * waveAmplitude
++            val normalX = -tan[1]
++            val normalY = tan[0]
++
++            val x = pos[0] + normalX * waveOffset
++            val y = pos[1] + normalY * waveOffset
++
++            if (i == 0) wavePath.moveTo(x, y) else wavePath.lineTo(x, y)
++        }
++
++        canvas.drawPath(wavePath, edgePaint)
++    }
++
++    private fun drawSparkleEffect(canvas: Canvas) {
++        val halfStroke = edgePaint.strokeWidth / 2
++        edgePaint.alpha = 100
++        edgePaint.maskFilter = null
++
++        canvas.drawLine(halfStroke, 0f, halfStroke, height.toFloat(), edgePaint)
++        canvas.drawLine(width - halfStroke, 0f, width - halfStroke, height.toFloat(), edgePaint)
++
++        sparkles.removeAll { it.lifetime <= 0f }
++
++        if (sparkles.size < 15 && Random.nextFloat() < 0.3f) {
++            val isLeft = Random.nextBoolean()
++            sparkles.add(
++                Sparkle(
++                    x = if (isLeft) halfStroke else width - halfStroke,
++                    y = Random.nextFloat() * height,
++                    lifetime = 1f,
++                    maxSize = edgePaint.strokeWidth * (2f + Random.nextFloat() * 2f)
++                )
++            )
++        }
++
++        val sparklePaint = effectPaint.apply { set(edgePaint); strokeCap = Paint.Cap.ROUND }
++        sparkles.forEach { sparkle ->
++            sparkle.lifetime -= 0.03f
++            val alpha = (sparkle.lifetime * 255).toInt().coerceIn(0, 255)
++            val size = sparkle.maxSize * sin(sparkle.lifetime * PI).toFloat()
++
++            sparklePaint.alpha = alpha
++            sparklePaint.strokeWidth = size
++            canvas.drawPoint(sparkle.x, sparkle.y, sparklePaint)
++        }
++    }
++
++    private fun drawSparkleEffectRounded(canvas: Canvas) {
++        edgePaint.alpha = 100
++        edgePaint.maskFilter = null
++        canvas.drawPath(roundedPath, edgePaint)
++
++        val measure = pathMeasure.apply { setPath(roundedPath, false) }
++        pathLength = measure.length
++
++        sparkles.removeAll { it.lifetime <= 0f }
++
++        if (sparkles.size < 20 && Random.nextFloat() < 0.3f) {
++            val distance = Random.nextFloat() * pathLength
++            val pos = posTmp
++            measure.getPosTan(distance, pos, null)
++
++            sparkles.add(
++                Sparkle(
++                    x = pos[0],
++                    y = pos[1],
++                    lifetime = 1f,
++                    maxSize = edgePaint.strokeWidth * (2f + Random.nextFloat() * 2f)
++                )
++            )
++        }
++
++        val sparklePaint = effectPaint.apply { set(edgePaint); strokeCap = Paint.Cap.ROUND }
++        sparkles.forEach { sparkle ->
++            sparkle.lifetime -= 0.03f
++            val alpha = (sparkle.lifetime * 255).toInt().coerceIn(0, 255)
++            val size = sparkle.maxSize * sin(sparkle.lifetime * PI).toFloat()
++
++            sparklePaint.alpha = alpha
++            sparklePaint.strokeWidth = size
++            canvas.drawPoint(sparkle.x, sparkle.y, sparklePaint)
++        }
++    }
++
++    private fun drawChaseEffect(canvas: Canvas) {
++        val halfStroke = edgePaint.strokeWidth / 2
++        val segmentLength = height * 0.15f
++        val numChasers = 3
++
++        edgePaint.alpha = 50
++        edgePaint.maskFilter = null
++        canvas.drawLine(halfStroke, 0f, halfStroke, height.toFloat(), edgePaint)
++        canvas.drawLine(width - halfStroke, 0f, width - halfStroke, height.toFloat(), edgePaint)
++
++        for (i in 0 until numChasers) {
++            val offset = (effectProgress + i.toFloat() / numChasers) % 1f
++            val centerY = offset * height
++
++            val gradient = getFadeShader(edgePaint.color, segmentLength, true)
++            shaderMatrix.setTranslate(0f, centerY - segmentLength)
++            gradient.setLocalMatrix(shaderMatrix)
++
++            val chaserPaint = effectPaint.apply {
++                set(edgePaint)
++                shader = gradient
++                alpha = 255
++            }
++
++            canvas.drawLine(
++                halfStroke,
++                (centerY - segmentLength).coerceAtLeast(0f),
++                halfStroke,
++                (centerY + segmentLength).coerceAtMost(height.toFloat()),
++                chaserPaint
++            )
++            canvas.drawLine(
++                width - halfStroke,
++                (centerY - segmentLength).coerceAtLeast(0f),
++                width - halfStroke,
++                (centerY + segmentLength).coerceAtMost(height.toFloat()),
++                chaserPaint
++            )
++        }
++    }
++
++    private fun drawChaseEffectRounded(canvas: Canvas) {
++        edgePaint.alpha = 50
++        edgePaint.maskFilter = null
++        canvas.drawPath(roundedPath, edgePaint)
++
++        val measure = pathMeasure.apply { setPath(roundedPath, false) }
++        pathLength = measure.length
++        val segmentLength = pathLength * 0.15f
++        val numChasers = 3
++
++        for (i in 0 until numChasers) {
++            val offset = (effectProgress + i.toFloat() / numChasers) % 1f
++            val centerDistance = offset * pathLength
++
++            val chaserPath = effectPath.apply { reset() }
++            val startDist = (centerDistance - segmentLength).coerceAtLeast(0f)
++            val endDist = (centerDistance + segmentLength).coerceAtMost(pathLength)
++
++            measure.getSegment(startDist, endDist, chaserPath, true)
++
++            val chaserPaint = effectPaint.apply { set(edgePaint); alpha = 255 }
++            canvas.drawPath(chaserPath, chaserPaint)
++        }
++    }
++
++    private fun drawCometEffect(canvas: Canvas) {
++        val halfStroke = edgePaint.strokeWidth / 2
++        val tailLength = height * 0.25f
++
++        edgePaint.alpha = 30
++        edgePaint.maskFilter = null
++        canvas.drawLine(halfStroke, 0f, halfStroke, height.toFloat(), edgePaint)
++        canvas.drawLine(width - halfStroke, 0f, width - halfStroke, height.toFloat(), edgePaint)
++
++        val cometY = effectProgress * height
++
++        val gradient = getFadeShader(edgePaint.color, tailLength, false)
++        shaderMatrix.setTranslate(0f, cometY - tailLength)
++        gradient.setLocalMatrix(shaderMatrix)
++
++        val cometPaint = effectPaint.apply {
++            set(edgePaint)
++            shader = gradient
++            alpha = 255
++            strokeWidth = edgePaint.strokeWidth * 1.5f
++        }
++
++        canvas.drawLine(
++            halfStroke,
++            (cometY - tailLength).coerceAtLeast(0f),
++            halfStroke,
++            cometY,
++            cometPaint
++        )
++        canvas.drawLine(
++            width - halfStroke,
++            (cometY - tailLength).coerceAtLeast(0f),
++            width - halfStroke,
++            cometY,
++            cometPaint
++        )
++    }
++
++    private fun drawCometEffectRounded(canvas: Canvas) {
++        edgePaint.alpha = 30
++        edgePaint.maskFilter = null
++        canvas.drawPath(roundedPath, edgePaint)
++
++        val measure = pathMeasure.apply { setPath(roundedPath, false) }
++        pathLength = measure.length
++        val tailLength = pathLength * 0.2f
++        val cometDistance = effectProgress * pathLength
++
++        val cometPath = effectPath.apply { reset() }
++        val startDist = (cometDistance - tailLength).coerceAtLeast(0f)
++        measure.getSegment(startDist, cometDistance, cometPath, true)
++
++        val cometPaint = effectPaint.apply {
++            set(edgePaint)
++            alpha = 255
++            strokeWidth = edgePaint.strokeWidth * 1.5f
++        }
++        canvas.drawPath(cometPath, cometPaint)
++    }
++
++    private fun updateRainbowGradient() {
++        if (width == 0 || height == 0) {
++            post { _updateRainbowGradient() }
++        } else {
++            _updateRainbowGradient()
++        }
++    }
++
++    private fun _updateRainbowGradient() {
++        rainbowShader = when (edgeStyle) {
++            STYLE_ROUNDED -> SweepGradient(width / 2f, height / 2f, RAINBOW, null)
++            else -> LinearGradient(
++                0f, 0f, 0f, height.toFloat(),
++                RAINBOW, null, Shader.TileMode.REPEAT
++            )
++        }
++        updateRainbowMatrix()
++        edgePaint.shader = rainbowShader
++    }
++
++    private fun updateRainbowMatrix() {
++        val shader = rainbowShader ?: return
++        if (shader is SweepGradient) {
++            shaderMatrix.setRotate(rainbowRotation, width / 2f, height / 2f)
++        } else {
++            shaderMatrix.setTranslate(0f, -(rainbowRotation / 360f) * height)
++        }
++        shader.setLocalMatrix(shaderMatrix)
++    }
++
++    private fun getFadeShader(color: Int, length: Float, centered: Boolean): LinearGradient {
++        val cached = fadeShader
++        if (cached != null && fadeShaderColor == color && fadeShaderLength == length
++                && fadeShaderCentered == centered) {
++            return cached
++        }
++        val clear = color and 0x00FFFFFF
++        val shader = if (centered) {
++            LinearGradient(0f, 0f, 0f, length * 2, intArrayOf(clear, color, clear),
++                floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
++        } else {
++            LinearGradient(0f, 0f, 0f, length, intArrayOf(clear, color),
++                null, Shader.TileMode.CLAMP)
++        }
++        fadeShader = shader
++        fadeShaderColor = color
++        fadeShaderLength = length
++        fadeShaderCentered = centered
++        return shader
++    }
++
++    private fun startRainbowAnimation() {
++        if (!useRainbowGradient || edgePaint.shader == null) return
++        if (animationEffect in MOVING_EFFECT) return
++        if (rainbowAnimator?.isRunning == true) return
++
++        rainbowAnimator = ValueAnimator.ofFloat(0f, 360f).apply {
++            duration = totalPulseDuration
++            repeatCount = ValueAnimator.INFINITE
++            repeatMode = ValueAnimator.RESTART
++            interpolator = android.view.animation.LinearInterpolator()
++            addUpdateListener { animator ->
++                rainbowRotation = animator.animatedValue as Float
++                updateRainbowMatrix()
++                invalidate()
++            }
++            addListener(object : AnimatorListenerAdapter() {
++                override fun onAnimationEnd(animation: Animator) {
++                    rainbowAnimator = null
++                    rainbowRotation = 0f
++                }
++
++                override fun onAnimationCancel(animation: Animator) {
++                    rainbowAnimator = null
++                    rainbowRotation = 0f
++                }
++            })
++            start()
++        }
++    }
++
++    private fun stopRainbowAnimation() {
++        rainbowAnimator?.cancel()
++        rainbowAnimator = null
++        rainbowRotation = 0f
++    }
++
++    private fun startEffectAnimation() {
++        if (animationEffect == EFFECT_NONE) return
++        if (effectAnimator?.isRunning == true) return
++
++        val duration = when (animationEffect) {
++            EFFECT_BREATHING -> 3000L
++            EFFECT_WAVE -> 2000L
++            EFFECT_SPARKLE -> 100L
++            EFFECT_CHASE -> 2500L
++            EFFECT_COMET -> 2000L
++            else -> 2000L
++        }
++
++        effectAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
++            this.duration = duration
++            repeatCount = ValueAnimator.INFINITE
++            repeatMode = ValueAnimator.RESTART
++            interpolator = android.view.animation.LinearInterpolator()
++            addUpdateListener { animator ->
++                effectProgress = animator.animatedValue as Float
++                invalidate()
++            }
++            addListener(object : AnimatorListenerAdapter() {
++                override fun onAnimationEnd(animation: Animator) {
++                    effectAnimator = null
++                    effectProgress = 0f
++                    sparkles.clear()
++                }
++
++                override fun onAnimationCancel(animation: Animator) {
++                    effectAnimator = null
++                    effectProgress = 0f
++                    sparkles.clear()
++                }
++            })
++            start()
++        }
++    }
++
++    private fun stopEffectAnimation() {
++        effectAnimator?.cancel()
++        effectAnimator = null
++        effectProgress = 0f
++        sparkles.clear()
++    }
++
++    private data class Sparkle(
++        var x: Float,
++        var y: Float,
++        var lifetime: Float,
++        val maxSize: Float
++    )
++
++    companion object {
++        const val STYLE_DEFAULT = "default"
++        const val STYLE_ROUNDED = "rounded"
++        const val COLOR_RAINBOW = -1
++        const val EFFECT_NONE = "none"
++        const val EFFECT_BREATHING = "breathing"
++        const val EFFECT_WAVE = "wave"
++        const val EFFECT_SPARKLE = "sparkle"
++        const val EFFECT_CHASE = "chase"
++        const val EFFECT_COMET = "comet"
++        private val MOVING_EFFECT = arrayOf(EFFECT_WAVE, EFFECT_SPARKLE, EFFECT_CHASE, EFFECT_COMET)
++        private val RAINBOW = intArrayOf(
++            0xFFFF0000.toInt(), 0xFFFF7F00.toInt(), 0xFFFFFF00.toInt(),
++            0xFF00FF00.toInt(), 0xFF0000FF.toInt(), 0xFF4B0082.toInt(),
++            0xFF9400D3.toInt(), 0xFFFF0000.toInt()
++        )
++    }
++}
+diff --git a/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightViewController.kt b/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightViewController.kt
+new file mode 100644
+index 000000000000..f2d93c2e9b31
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightViewController.kt
+@@ -0,0 +1,205 @@
++/*
++ * Copyright (C) 2025 The AxionAOSP Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package com.android.systemui.edgelight
++
++import android.app.Notification
++import android.app.WallpaperManager
++import android.content.Context
++import android.graphics.Color
++import android.service.notification.NotificationListenerService.RankingMap
++import android.service.notification.StatusBarNotification
++import android.widget.FrameLayout
++
++import com.android.settingslib.Utils
++
++import com.android.systemui.dagger.SysUISingleton
++import com.android.systemui.statusbar.NotificationListener
++import com.android.systemui.util.ScrimUtils
++import com.android.internal.util.ContrastColorUtil
++
++import kotlinx.coroutines.*
++import kotlinx.coroutines.flow.*
++import javax.inject.Inject
++
++@SysUISingleton
++class EdgeLightViewController 
++@Inject 
++constructor(
++    private val context: Context,
++    private val listener: NotificationListener,
++) : NotificationListener.NotificationHandler,
++    ScrimUtils.ScrimEventListener {
++
++    private val edgeLightView = EdgeLightView(context)
++    private val settingsRepo = EdgeLightSettingsRepository(context)
++    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
++
++    private val wallpaperManager = context.getSystemService(WallpaperManager::class.java)!!
++
++    private var currentSettings = settingsRepo.currentSettings()
++
++    private var isDozing = false
++    private var keyguardShowing = false
++
++    private var lastNotificationKey: String? = null
++    private var lastNotificationText: CharSequence? = null
++    private var lastNotificationTime: Long = 0L
++    private val deduplicationWindowMs = 3000L
++    private var lastNotifColor: Int = Color.TRANSPARENT
++
++    init {
++        INSTANCE = this
++
++        ScrimUtils.get().addListener(this)
++        scope.launch {
++            settingsRepo.settingsFlow.collect {
++                currentSettings = it
++                updateView()
++            }
++        }
++    }
++
++    fun getEdgeLightView(): FrameLayout = edgeLightView
++
++    private fun getColor(): Int =
++        when (currentSettings.colorMode) {
++            COLOR_MODE_ACCENT -> Utils.getColorAccentDefaultColor(context)
++            COLOR_MODE_CUSTOM -> currentSettings.customColor
++            COLOR_MODE_WALLPAPER -> wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
++                    ?.primaryColor?.toArgb() ?: Utils.getColorAccentDefaultColor(context)
++            COLOR_MODE_NOTIFICATION -> lastNotifColor
++            COLOR_MODE_RAINBOW -> EdgeLightView.COLOR_RAINBOW
++            else -> Utils.getColorAccentDefaultColor(context)
++        }
++
++    private fun updateView() {
++        if (!currentSettings.isEnabled) {
++            edgeLightView.pulseRunning = false
++            edgeLightView.visible = false
++            listener.removeNotificationHandler(this)
++            return
++        }
++        if (keyguardShowing) listener.addNotificationHandler(this)
++        edgeLightView.paintColor = getColor()
++        edgeLightView.userPulseCount = currentSettings.pulseCount
++        edgeLightView.userStrokeWidth = currentSettings.strokeWidth
++        edgeLightView.edgeStyle = currentSettings.edgeStyle
++        edgeLightView.animationEffect = currentSettings.animationEffect
++    }
++
++    override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
++        if (!currentSettings.isEnabled || !isDozing
++                || currentSettings.colorMode != COLOR_MODE_NOTIFICATION) return
++
++        val currentKey = sbn.key
++        val currentText = sbn.notification.extras.getCharSequence(Notification.EXTRA_TEXT)
++        val now = System.currentTimeMillis()
++
++        if (currentKey == lastNotificationKey &&
++            currentText == lastNotificationText &&
++            (now - lastNotificationTime <= deduplicationWindowMs)) {
++            return
++        }
++
++        lastNotificationKey = currentKey
++        lastNotificationText = currentText
++        lastNotificationTime = now
++
++        val notifColor = sbn?.notification?.color ?: Color.TRANSPARENT
++        val accent = Utils.getColorAccentDefaultColor(context)
++
++        lastNotifColor = when {
++            notifColor == Color.TRANSPARENT || notifColor == 0 -> accent
++            ContrastColorUtil.isColorDark(notifColor) -> accent
++            else -> notifColor
++        }
++        edgeLightView.paintColor = lastNotifColor
++    }
++
++    override fun onDozingChanged(dozing: Boolean) {
++        isDozing = dozing
++        if (!currentSettings.isEnabled) return
++        if (!isDozing) {
++            edgeLightView.pulseRunning = false
++            edgeLightView.visible = false
++        }
++    }
++
++    override fun onKeyguardShowingChanged(showing: Boolean) {
++        keyguardShowing = showing
++        if (!currentSettings.isEnabled) return
++        if (!showing) {
++            edgeLightView.pulseRunning = false
++            edgeLightView.visible = false
++            listener.removeNotificationHandler(this)
++        } else {
++            listener.addNotificationHandler(this)
++            updateView()
++        }
++    }
++
++    override fun onKeyguardFadingAwayChanged(fadingAway: Boolean) {
++        if (!currentSettings.isEnabled) return
++        if (fadingAway) {
++            edgeLightView.pulseRunning = false
++            edgeLightView.visible = false
++        }
++    }
++
++    override fun onKeyguardGoingAwayChanged(goingAway: Boolean) {
++        if (!currentSettings.isEnabled) return
++        if (goingAway) {
++            edgeLightView.pulseRunning = false
++            edgeLightView.visible = false
++        }
++    }
++
++    override fun setPulsing(pulsing: Boolean) {
++        if (!currentSettings.isEnabled || !pulsing || !isDozing) return
++        edgeLightView.apply {
++            visible = true
++            pulseRunning = true
++        }
++    }
++
++    override fun onUserChanged() {
++        currentSettings = settingsRepo.currentSettings()
++        updateView()
++    }
++
++    override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap) {}
++    override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {}
++    override fun onNotificationsInitialized() {}
++    override fun onNotificationRankingUpdate(rankingMap: RankingMap) {}
++
++    companion object {
++        private const val COLOR_MODE_ACCENT = "accent"
++        private const val COLOR_MODE_NOTIFICATION = "notification"
++        private const val COLOR_MODE_WALLPAPER = "wallpaper"
++        private const val COLOR_MODE_CUSTOM = "custom"
++        private const val COLOR_MODE_RAINBOW = "rainbow"
++
++        @Volatile
++        private var INSTANCE: EdgeLightViewController? = null
++
++        @JvmStatic
++        fun get(context: Context): EdgeLightViewController {
++            return INSTANCE ?: throw IllegalStateException(
++                "EdgeLightViewController not initialized"
++            )
++        }
++    }
++}
+diff --git a/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java b/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
+index 90f9eeb1868e..15b56c1ab050 100644
+--- a/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
++++ b/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
+@@ -201,6 +201,7 @@ import com.android.systemui.statusbar.policy.ConfigurationController;
+ import com.android.systemui.statusbar.policy.KeyguardStateController;
+ import com.android.systemui.statusbar.policy.SplitShadeStateController;
+ import com.android.systemui.unfold.SysUIUnfoldComponent;
++import com.android.systemui.util.ScrimUtils;
+ import com.android.systemui.util.Utils;
+ import com.android.systemui.util.time.SystemClock;
+ import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor;
+@@ -3131,6 +3132,7 @@ public final class NotificationPanelViewController implements
+             }
+             mExpandedFraction = Math.min(1f,
+                     maxPanelHeight == 0 ? 0 : mExpandedHeight / maxPanelHeight);
++            ScrimUtils.get().setExpandedFraction(mExpandedFraction);
+             if (mExpandedFraction > 0f && mExpectingSynthesizedDown) {
+                 mExpectingSynthesizedDown = false;
+             }
+@@ -3569,6 +3571,7 @@ public final class NotificationPanelViewController implements
+ 
+             // TODO: maybe add a listener for barstate
+             mBarState = statusBarState;
++            ScrimUtils.get().setBarState(mBarState);
+             mQsController.setBarState(statusBarState);
+ 
+             boolean fromShadeToKeyguard = statusBarState == KEYGUARD
+diff --git a/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java b/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
+index aca00f2446cd..9c83b8f6468c 100644
+--- a/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
+@@ -113,6 +113,7 @@ import com.android.systemui.statusbar.policy.KeyguardStateController;
+ import com.android.systemui.statusbar.policy.SplitShadeStateController;
+ import com.android.systemui.user.domain.interactor.SelectedUserInteractor;
+ import com.android.systemui.util.LargeScreenUtils;
++import com.android.systemui.util.ScrimUtils;
+ import com.android.systemui.util.kotlin.JavaAdapter;
+ import com.android.systemui.utils.windowmanager.WindowManagerProvider;
+ 
+@@ -1356,6 +1357,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
+             int clipTop = (int) (top - currentTranslation - mQsFrame.getTop());
+             int clipBottom = (int) (bottom - currentTranslation - mQsFrame.getTop());
+             mVisible = qsVisible;
++            ScrimUtils.get().setQsVisible(mVisible);
+             mQs.setQsVisible(qsVisible);
+             if (mEnableClipping) {
+                 mQs.setFancyClipping(
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/StatusBarStateControllerImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/StatusBarStateControllerImpl.java
+index cbeb31a824a3..115043279390 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/StatusBarStateControllerImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/StatusBarStateControllerImpl.java
+@@ -60,6 +60,7 @@ import com.android.systemui.statusbar.notification.stack.StackStateAnimator;
+ import com.android.systemui.statusbar.policy.CallbackController;
+ import com.android.systemui.util.Compile;
+ import com.android.systemui.util.kotlin.JavaAdapter;
++import com.android.systemui.util.ScrimUtils;
+ 
+ import dagger.Lazy;
+ 
+@@ -302,6 +303,7 @@ public class StatusBarStateControllerImpl implements
+             for (RankedListener rl : new ArrayList<>(mListeners)) {
+                 rl.mListener.onStateChanged(mState);
+             }
++            ScrimUtils.get().setBarState(mState);
+ 
+             for (RankedListener rl : new ArrayList<>(mListeners)) {
+                 rl.mListener.onStatePostChange();
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
+index 315fe3420083..7f70ad9a48dc 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
+@@ -73,10 +73,13 @@ import android.view.MotionEvent;
+ import android.view.SurfaceControl;
+ import android.view.ThreadedRenderer;
+ import android.view.View;
++import android.view.ViewGroup;
++import android.view.ViewParent;
+ import android.view.WindowManager;
+ import android.view.WindowManagerGlobal;
+ import android.view.accessibility.AccessibilityManager;
+ import android.widget.DateTimeView;
++import android.widget.FrameLayout;
+ import android.window.IRemoteTransition;
+ 
+ import androidx.annotation.NonNull;
+@@ -119,6 +122,7 @@ import com.android.systemui.dagger.qualifiers.Main;
+ import com.android.systemui.dagger.qualifiers.UiBackground;
+ import com.android.systemui.demomode.DemoMode;
+ import com.android.systemui.demomode.DemoModeController;
++import com.android.systemui.edgelight.EdgeLightViewController;
+ import com.android.systemui.emergency.EmergencyGesture;
+ import com.android.systemui.emergency.EmergencyGestureModule.EmergencyGestureIntentFactory;
+ import com.android.systemui.fragments.ExtensionFragmentListener;
+@@ -613,7 +617,8 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
+             QuickAccessWalletController walletController,
+             WindowManager windowManager,
+             WindowManagerProvider windowManagerProvider,
+-            SessionTracker sessionTracker
++            SessionTracker sessionTracker,
++            EdgeLightViewController edgeLightViewController
+     ) {
+         mContext = context;
+         mNotificationsController = notificationsController;
+@@ -735,6 +740,7 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
+         mWindowManager = windowManager;
+         mWindowManagerProvider = windowManagerProvider;
+         mSessionTracker = sessionTracker;
++        mEdgeLightViewController = edgeLightViewController;
+     }
+ 
+     private void initBubbles(Bubbles bubbles) {
+@@ -875,6 +881,52 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
+                 (requestTopUi, componentTag) -> mMainExecutor.execute(
+                         () -> mTopUiController.setRequestTopUi(requestTopUi, componentTag)
+                 )));
++        attachCustomOverlays();
++    }
++
++    private ViewGroup getRootViewContainer() {
++        ViewGroup root = (ViewGroup) getNotificationShadeWindowView();
++
++        FrameLayout container = root.findViewById(R.id.custom_overlay_container);
++        if (container != null) {
++            return container;
++        }
++
++        container = new FrameLayout(mContext);
++        container.setId(R.id.custom_overlay_container);
++        container.setLayoutParams(new FrameLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT,
++                ViewGroup.LayoutParams.MATCH_PARENT));
++
++        View keyguardRoot = root.findViewById(R.id.keyguard_root_view);
++        int index = keyguardRoot != null ? root.indexOfChild(keyguardRoot) : -1;
++        if (index >= 0) {
++            root.addView(container, index);
++        } else {
++            root.addView(container);
++        }
++
++        return container;
++    }
++
++    private void attachCustomOverlays() {
++        ViewGroup overlay = getRootViewContainer();
++        View edgeLightView = mEdgeLightViewController.getEdgeLightView();
++        if (edgeLightView != null) {
++            detachFromParent(edgeLightView);
++            overlay.addView(edgeLightView,
++                    new FrameLayout.LayoutParams(
++                            ViewGroup.LayoutParams.MATCH_PARENT,
++                            ViewGroup.LayoutParams.MATCH_PARENT));
++        }
++    }
++
++    private static void detachFromParent(View v) {
++        if (v == null) return;
++        final ViewParent p = v.getParent();
++        if (p instanceof ViewGroup) {
++            ((ViewGroup) p).removeView(v);
++        }
+     }
+ 
+     @VisibleForTesting
+@@ -2460,6 +2512,7 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
+     private final IDreamManager mDreamManager;
+     private final WindowManagerProvider mWindowManagerProvider;
+     private final SessionTracker mSessionTracker;
++    private final EdgeLightViewController mEdgeLightViewController;
+ 
+     protected Display mDisplay;
+     private int mDisplayId;
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
+index d51220de2a93..6764dc82a267 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
+@@ -66,6 +66,7 @@ import com.android.systemui.user.domain.interactor.SelectedUserInteractor;
+ import com.android.systemui.util.Assert;
+ import com.android.systemui.util.CopyOnLoopListenerSet;
+ import com.android.systemui.util.IListenerSet;
++import com.android.systemui.util.ScrimUtils;
+ import com.android.systemui.util.kotlin.JavaAdapterKt;
+ 
+ import dagger.Lazy;
+@@ -300,6 +301,7 @@ public final class DozeServiceHost implements DozeHost {
+         for (Callback callback : mCallbacks) {
+             callback.onDozingChanged(dozing);
+         }
++        ScrimUtils.get().onDozingChanged(dozing);
+         mDozeInteractor.setIsDozing(dozing);
+         mStatusBarStateController.setIsDozing(dozing);
+     }
+@@ -343,6 +345,7 @@ public final class DozeServiceHost implements DozeHost {
+             }
+ 
+             private void setPulsing(boolean pulsing) {
++                ScrimUtils.get().setPulsing(pulsing);
+                 mStatusBarKeyguardViewManager.setPulsing(pulsing);
+                 mShadeLockscreenInteractor.setPulsing(pulsing);
+                 mStatusBarStateController.setPulsing(pulsing);
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/policy/KeyguardStateControllerImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/policy/KeyguardStateControllerImpl.java
+index 9758ec59cb95..c32f8d50a4da 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/policy/KeyguardStateControllerImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/policy/KeyguardStateControllerImpl.java
+@@ -45,6 +45,7 @@ import com.android.systemui.flags.FeatureFlags;
+ import com.android.systemui.keyguard.KeyguardUnlockAnimationController;
+ import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor;
+ import com.android.systemui.res.R;
++import com.android.systemui.util.ScrimUtils;
+ import com.android.systemui.user.domain.interactor.SelectedUserInteractor;
+ 
+ import dagger.Lazy;
+@@ -255,6 +256,7 @@ public class KeyguardStateControllerImpl implements KeyguardStateController {
+                     keyguardFadingAway ? 1 : 0);
+             mKeyguardFadingAway = keyguardFadingAway;
+             invokeForEachCallback(Callback::onKeyguardFadingAwayChanged);
++            ScrimUtils.get().onKeyguardFadingAwayChanged(keyguardFadingAway);
+         }
+     }
+ 
+@@ -371,6 +373,7 @@ public class KeyguardStateControllerImpl implements KeyguardStateController {
+             mKeyguardGoingAway = keyguardGoingAway;
+             mKeyguardInteractorLazy.get().setIsKeyguardGoingAway(keyguardGoingAway);
+             invokeForEachCallback(Callback::onKeyguardGoingAwayChanged);
++            ScrimUtils.get().onKeyguardGoingAwayChanged(keyguardGoingAway);
+         }
+     }
+ 
+@@ -380,6 +383,7 @@ public class KeyguardStateControllerImpl implements KeyguardStateController {
+             mPrimaryBouncerShowing = showing;
+ 
+             invokeForEachCallback(Callback::onPrimaryBouncerShowingChanged);
++            ScrimUtils.get().onPrimaryBouncerShowingChanged(showing);
+         }
+     }
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/util/ScrimUtils.kt b/packages/SystemUI/src/com/android/systemui/util/ScrimUtils.kt
+new file mode 100644
+index 000000000000..88776b3063c4
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/util/ScrimUtils.kt
+@@ -0,0 +1,234 @@
++/*
++ * Copyright (C) 2025 The AxionAOSP Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package com.android.systemui.util
++
++import android.os.Handler
++import android.os.Looper
++import android.service.notification.StatusBarNotification
++import android.view.View
++import android.view.ViewTreeObserver
++import com.android.systemui.statusbar.StatusBarState.KEYGUARD
++import com.android.systemui.statusbar.StatusBarState.SHADE_LOCKED
++import java.util.concurrent.atomic.AtomicBoolean
++
++/* Scrim - aka testing utils */
++class ScrimUtils private constructor() {
++
++    interface ScrimEventListener {
++        fun onKeyguardShowingChanged(showing: Boolean) {}
++        fun onKeyguardFadingAwayChanged(fadingAway: Boolean) {}
++        fun onKeyguardGoingAwayChanged(goingAway: Boolean) {}
++        fun onPrimaryBouncerShowingChanged(showing: Boolean) {}
++        fun onDozingChanged(dozing: Boolean) {}
++        fun onExpandedFractionChanged(expandedFraction: Float) {}
++        fun onBarStateChanged(state: Int) {}
++        fun onQsVisibilityChanged(visible: Boolean) {}
++        fun onStartedWakingUp() {}
++        fun onScreenTurnedOff() {}
++        fun onUserChanged() {}
++        fun setPulsing(pulsing: Boolean) {}
++        fun onNotificationPosted(sbn: StatusBarNotification, isSilent: Boolean) {}
++        fun onNotificationRemoved(sbn: StatusBarNotification) {}
++        fun onKeyguardLayoutChanged() {}
++        fun onKeyguardAlphaChanged(alpha: Float) {}
++    }
++
++    private val listeners = WeakListenerManager<ScrimEventListener>()
++    private val mainHandler = Handler(Looper.getMainLooper())
++
++    private val mQsVisible = AtomicBoolean()
++    private val mPulsing = AtomicBoolean()
++    private val mFadingAwayDuration = 500L
++
++    @Volatile private var mIsDozing: Boolean? = null
++    @Volatile private var mKeyguardShowing: Boolean? = null
++    @Volatile private var mExpandedFraction: Float? = null
++    @Volatile private var mBarState: Int? = null
++    @Volatile private var mAwake: Boolean? = null
++
++    private val mStateIsKeyguard get() = mBarState == SHADE_LOCKED || mBarState == KEYGUARD
++
++    private var keyguardRetryRunnable: Runnable? = null
++
++    companion object {
++        private const val LAYOUT_STABLE_DELAY = 350L
++
++        @Volatile private var instance: ScrimUtils? = null
++
++        @JvmStatic
++        fun get(): ScrimUtils =
++            instance ?: synchronized(this) {
++                instance ?: ScrimUtils().also { instance = it }
++            }
++    }
++
++    fun addListener(listener: ScrimEventListener) = listeners.addListener(listener)
++    fun removeListener(listener: ScrimEventListener) = listeners.removeListener(listener)
++
++    fun setKeyguardShowing(showing: Boolean) {
++        if (mKeyguardShowing == null || mKeyguardShowing != showing) {
++            mKeyguardShowing = showing
++            listeners.notifyOnMain { it.onKeyguardShowingChanged(showing) }
++        }
++    }
++
++    fun onKeyguardFadingAwayChanged(fadingAway: Boolean) {
++        listeners.notifyOnMain { it.onKeyguardFadingAwayChanged(fadingAway) }
++        postKeyguardRetry()
++    }
++
++    fun onKeyguardGoingAwayChanged(goingAway: Boolean) {
++        listeners.notifyOnMain { it.onKeyguardGoingAwayChanged(goingAway) }
++        postKeyguardRetry()
++    }
++
++    fun onPrimaryBouncerShowingChanged(showing: Boolean) {
++        listeners.notifyOnMain { it.onPrimaryBouncerShowingChanged(showing) }
++        postKeyguardRetry()
++    }
++
++    private fun postKeyguardRetry() {
++        keyguardRetryRunnable?.let { mainHandler.removeCallbacks(it) }
++        keyguardRetryRunnable = Runnable {
++            listeners.notifyOnMain { it.onKeyguardShowingChanged(mKeyguardShowing == true) }
++        }
++        mainHandler.postDelayed(keyguardRetryRunnable!!, mFadingAwayDuration)
++    }
++
++    fun setExpandedFraction(fraction: Float) {
++        if (mExpandedFraction == null ||
++            ((fraction == 0.0f || fraction == 1.0f) && mExpandedFraction != fraction)) {
++            mExpandedFraction = fraction
++            listeners.notifyOnBackground { it.onExpandedFractionChanged(fraction) }
++        }
++    }
++
++    fun onDozingChanged(dozing: Boolean) {
++        if (mIsDozing == null || mIsDozing != dozing) {
++            mIsDozing = dozing
++            listeners.notify { it.onDozingChanged(dozing) }
++        }
++    }
++
++    fun setBarState(state: Int) {
++        if (mBarState == null || mBarState != state) {
++            mBarState = state
++            listeners.notifyOnMain { it.onBarStateChanged(state) }
++        }
++        // hack 4 bug:
++        // 1. user is on keyguard but is mBarState == SHADE
++        // 2. keyguard update monitor wrong state when dozing
++        val shouldShowKeyguard = mStateIsKeyguard || mIsDozing == true || mPulsing.get()
++        setKeyguardShowing(shouldShowKeyguard)
++    }
++
++    fun setQsVisible(visible: Boolean) {
++        if (mQsVisible.getAndSet(visible) != visible) {
++            listeners.notifyOnMain { it.onQsVisibilityChanged(visible) }
++        }
++    }
++
++    fun setPulsing(pulsing: Boolean) {
++        if (mPulsing.getAndSet(pulsing) != pulsing) {
++            listeners.notify { it.setPulsing(pulsing) }
++        }
++    }
++
++    fun onStartedWakingUp() {
++        mAwake = true
++        listeners.notify { it.onStartedWakingUp() }
++    }
++
++    fun onScreenTurnedOff() {
++        mAwake = false
++        listeners.notify { it.onScreenTurnedOff() }
++    }
++
++    fun onUserChanged() {
++        listeners.notify { it.onUserChanged() }
++    }
++
++    fun onNotificationPosted(sbn: StatusBarNotification, isSilent: Boolean) {
++        listeners.notifyOnMain { it.onNotificationPosted(sbn, isSilent) }
++    }
++
++    fun onNotificationRemoved(sbn: StatusBarNotification) {
++        listeners.notifyOnMain { it.onNotificationRemoved(sbn) }
++    }
++
++    private var keyguardRootView: View? = null
++    private var layoutChangePending = false
++    private var layoutStableRunnable: Runnable? = null
++    private val preDrawActions = mutableListOf<Runnable>()
++
++    private val keyguardPreDrawListener = ViewTreeObserver.OnPreDrawListener {
++        val root = keyguardRootView ?: return@OnPreDrawListener true
++
++        for (action in preDrawActions) {
++            action.run()
++        }
++
++        if (mKeyguardShowing == true && root.isDirty) {
++            if (!layoutChangePending) {
++                layoutChangePending = true
++                listeners.notifyOnMain { it.onKeyguardLayoutChanged() }
++            }
++            layoutStableRunnable?.let { mainHandler.removeCallbacks(it) }
++            layoutStableRunnable = Runnable { layoutChangePending = false }
++            mainHandler.postDelayed(layoutStableRunnable!!, LAYOUT_STABLE_DELAY)
++        }
++        true
++    }
++
++    fun addKeyguardPreDrawAction(action: Runnable) {
++        if (!preDrawActions.contains(action)) preDrawActions.add(action)
++    }
++
++    fun removeKeyguardPreDrawAction(action: Runnable) {
++        preDrawActions.remove(action)
++    }
++
++    fun attachKeyguardView(view: View) {
++        detachKeyguardView()
++        keyguardRootView = view
++        view.viewTreeObserver.addOnPreDrawListener(keyguardPreDrawListener)
++    }
++
++    fun detachKeyguardView() {
++        keyguardRootView?.viewTreeObserver?.removeOnPreDrawListener(keyguardPreDrawListener)
++        keyguardRootView = null
++        layoutStableRunnable?.let { mainHandler.removeCallbacks(it) }
++        layoutStableRunnable = null
++        layoutChangePending = false
++    }
++
++    fun setKeyguardAlpha(alpha: Float) {
++        listeners.notifyOnMain { it.onKeyguardAlphaChanged(alpha) }
++    }
++
++    fun isDozing(): Boolean = mIsDozing == true
++    fun isAwake(): Boolean = mAwake == true
++    fun isPulsing(): Boolean = mPulsing.get()
++    fun isKeyguardShowing(): Boolean = mKeyguardShowing == true
++
++    fun isPanelFullyCollapsed(): Boolean =
++        if (mStateIsKeyguard) {
++            !mQsVisible.get()
++        } else {
++            (mExpandedFraction ?: 0.0f) <= 0.0f
++        }
++}
+diff --git a/packages/SystemUI/src/com/android/systemui/util/WeakListenerManager.kt b/packages/SystemUI/src/com/android/systemui/util/WeakListenerManager.kt
+new file mode 100644
+index 000000000000..951dc4d3fb1f
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/util/WeakListenerManager.kt
+@@ -0,0 +1,104 @@
++/*
++ * Copyright (C) 2025 The AxionAOSP Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package com.android.systemui.util
++
++import android.os.Handler
++import android.os.HandlerThread
++import android.os.Looper
++import java.lang.ref.WeakReference
++import java.util.concurrent.ConcurrentLinkedQueue
++import java.util.concurrent.Executor
++import java.util.concurrent.Executors
++import java.util.function.Consumer
++
++class WeakListenerManager<T> {
++
++    private val listeners = ConcurrentLinkedQueue<WeakReference<T>>()
++    private var onActive: (() -> Unit)? = null
++    private var onInactive: (() -> Unit)? = null
++    private var isActive = false
++
++    private val bgExecutor: Executor = Executors.newSingleThreadExecutor()
++    private val bgThread = HandlerThread("ScrimUtils-bg").apply { start() }
++    private val bgHandler = Handler(bgThread.looper)
++    private val mainHandler = Handler(Looper.getMainLooper())
++
++    fun addListener(listener: T) {
++        if (listeners.any { it.get() === listener }) return
++        listeners.add(WeakReference(listener))
++        cleanup()
++        if (!isActive && listeners.isNotEmpty()) {
++            isActive = true
++            onActive?.invoke()
++        }
++    }
++
++    fun removeListener(listener: T) {
++        listeners.removeIf { it.get() == null || it.get() === listener }
++        cleanup()
++        if (isActive && listeners.isEmpty()) {
++            isActive = false
++            onInactive?.invoke()
++        }
++    }
++
++    fun notify(action: (T) -> Unit) {
++        if (listeners.isEmpty()) return
++        bgExecutor.execute {
++            val snapshot = listeners
++                .mapNotNull { it.get() }
++                .toMutableList()
++            cleanup()
++            if (snapshot.isNotEmpty()) {
++                for (listener in snapshot) {
++                    mainHandler.post { action(listener) }
++                }
++            }
++        }
++    }
++
++    fun notifyOnMain(action: (T) -> Unit) {
++        mainHandler.post {
++            val snapshot = listeners.mapNotNull { it.get() }.toList()
++            cleanup()
++            snapshot.forEach { listener ->
++                action(listener)
++            }
++        }
++    }
++
++    fun notifyOnBackground(action: (T) -> Unit) {
++        bgHandler.post {
++            val snapshot = listeners.mapNotNull { it.get() }.toList()
++            cleanup()
++            snapshot.forEach { listener ->
++                action(listener)
++            }
++        }
++    }
++
++    fun setLifecycleCallbacks(onActive: (() -> Unit)?, onInactive: (() -> Unit)?) {
++        this.onActive = onActive
++        this.onInactive = onInactive
++    }
++
++    fun size(): Int = listeners.count { it.get() != null }
++    fun isEmpty(): Boolean = size() == 0
++
++    private fun cleanup() {
++        listeners.removeIf { it.get() == null }
++    }
++}
+diff --git a/packages/SystemUI/tests/src/com/android/systemui/statusbar/phone/CentralSurfacesImplTest.java b/packages/SystemUI/tests/src/com/android/systemui/statusbar/phone/CentralSurfacesImplTest.java
+index 7e5f995477c0..f7271dc85849 100644
+--- a/packages/SystemUI/tests/src/com/android/systemui/statusbar/phone/CentralSurfacesImplTest.java
++++ b/packages/SystemUI/tests/src/com/android/systemui/statusbar/phone/CentralSurfacesImplTest.java
+@@ -106,6 +106,7 @@ import com.android.systemui.classifier.FalsingManagerFake;
+ import com.android.systemui.colorextraction.SysuiColorExtractor;
+ import com.android.systemui.communal.shared.model.CommunalScenes;
+ import com.android.systemui.demomode.DemoModeController;
++import com.android.systemui.edgelight.EdgeLightViewController;
+ import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent;
+ import com.android.systemui.dump.DumpManager;
+ import com.android.systemui.emergency.EmergencyGestureModule.EmergencyGestureIntentFactory;
+@@ -588,7 +589,8 @@ public class CentralSurfacesImplTest extends SysuiTestCase {
+                 mQuickAccessWalletController,
+                 mWindowManager,
+                 mWindowManagerProvider,
+-                mock(SessionTracker.class)
++                mock(SessionTracker.class),
++                mock(EdgeLightViewController.class)
+         );
+         mScreenLifecycle.addObserver(mCentralSurfaces.mScreenObserver);
+         mCentralSurfaces.initShadeVisibilityListener();
+-- 
+2.43.0
+
