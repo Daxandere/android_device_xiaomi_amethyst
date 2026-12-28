@@ -493,5 +493,6 @@ PRODUCT_PACKAGES += \
 # GameSpace (optional extra; included when packages/apps/GameSpace is present)
 ifneq ($(wildcard packages/apps/GameSpace),)
 PRODUCT_PACKAGES += \
-    GameSpace
+    GameSpace \
+    GameServiceDisableOverlayAmethyst
 endif
