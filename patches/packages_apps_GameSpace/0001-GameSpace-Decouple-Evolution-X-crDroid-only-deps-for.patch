@@ -1,47 +1,50 @@
-From 1cfb80732ed7bf82aae0c9001a79be9f064814b5 Mon Sep 17 00:00:00 2001
+From f0cdf189b180ce09745dacfb48029e03273908a1 Mon Sep 17 00:00:00 2001
 From: Daxandere <daxandere@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 19:01:07 +0000
 Subject: [PATCH] GameSpace: Decouple Evolution-X/crDroid-only deps for
  LineageOS 24.0
 
 ---
- app/src/main/Android.bp                       |  2 --
- .../com/crdroid/gamespace/data/AppSettings.kt |  5 ----
- .../com/crdroid/gamespace/data/GameSession.kt |  5 ----
- .../crdroid/gamespace/data/SessionState.kt    |  1 -
- .../crdroid/gamespace/data/SystemSettings.kt  | 28 ++-----------------
- .../gamespace/settings/SettingsScreen.kt      | 12 --------
- app/src/main/res/values-af-rZA/strings.xml    |  3 --
- app/src/main/res/values-ar-rSA/strings.xml    |  3 --
- app/src/main/res/values-ca-rES/strings.xml    |  3 --
- app/src/main/res/values-cs-rCZ/strings.xml    |  3 --
- app/src/main/res/values-da-rDK/strings.xml    |  3 --
- app/src/main/res/values-de-rDE/strings.xml    |  3 --
- app/src/main/res/values-el-rGR/strings.xml    |  3 --
- app/src/main/res/values-es-rES/strings.xml    |  5 ++--
- app/src/main/res/values-fa-rIR/strings.xml    |  3 --
- app/src/main/res/values-fi-rFI/strings.xml    |  3 --
- app/src/main/res/values-fr-rFR/strings.xml    |  3 --
- app/src/main/res/values-hu-rHU/strings.xml    |  3 --
- app/src/main/res/values-in-rID/strings.xml    |  3 --
- app/src/main/res/values-it-rIT/strings.xml    |  3 --
- app/src/main/res/values-iw-rIL/strings.xml    |  3 --
- app/src/main/res/values-ja-rJP/strings.xml    |  3 --
- app/src/main/res/values-ko-rKR/strings.xml    |  3 --
- app/src/main/res/values-nl-rNL/strings.xml    |  3 --
- app/src/main/res/values-pl-rPL/strings.xml    |  3 --
- app/src/main/res/values-pt-rBR/strings.xml    |  3 --
- app/src/main/res/values-pt-rPT/strings.xml    |  3 --
- app/src/main/res/values-ro-rRO/strings.xml    |  3 --
- app/src/main/res/values-ru-rRU/strings.xml    |  3 --
- app/src/main/res/values-sk-rSK/strings.xml    |  3 --
- app/src/main/res/values-tr-rTR/strings.xml    |  3 --
- app/src/main/res/values-uk-rUA/strings.xml    |  3 --
- app/src/main/res/values-vi-rVN/strings.xml    |  3 --
- app/src/main/res/values-zh-rCN/strings.xml    |  3 --
- app/src/main/res/values-zh-rTW/strings.xml    |  3 --
- app/src/main/res/values/strings.xml           |  8 ++----
- 36 files changed, 8 insertions(+), 142 deletions(-)
+ app/src/main/Android.bp                       |   2 -
+ .../kotlin/com/crdroid/gamespace/GameSpace.kt |   3 +
+ .../com/crdroid/gamespace/data/AppSettings.kt |   5 -
+ .../com/crdroid/gamespace/data/GameSession.kt |   5 -
+ .../crdroid/gamespace/data/SessionState.kt    |   1 -
+ .../crdroid/gamespace/data/SystemSettings.kt  |  28 +-
+ .../gamespace/gamebar/GameTaskWatcher.kt      | 255 ++++++++++++++++++
+ .../gamespace/settings/SettingsScreen.kt      |  12 -
+ app/src/main/res/values-af-rZA/strings.xml    |   3 -
+ app/src/main/res/values-ar-rSA/strings.xml    |   3 -
+ app/src/main/res/values-ca-rES/strings.xml    |   3 -
+ app/src/main/res/values-cs-rCZ/strings.xml    |   3 -
+ app/src/main/res/values-da-rDK/strings.xml    |   3 -
+ app/src/main/res/values-de-rDE/strings.xml    |   3 -
+ app/src/main/res/values-el-rGR/strings.xml    |   3 -
+ app/src/main/res/values-es-rES/strings.xml    |   5 +-
+ app/src/main/res/values-fa-rIR/strings.xml    |   3 -
+ app/src/main/res/values-fi-rFI/strings.xml    |   3 -
+ app/src/main/res/values-fr-rFR/strings.xml    |   3 -
+ app/src/main/res/values-hu-rHU/strings.xml    |   3 -
+ app/src/main/res/values-in-rID/strings.xml    |   3 -
+ app/src/main/res/values-it-rIT/strings.xml    |   3 -
+ app/src/main/res/values-iw-rIL/strings.xml    |   3 -
+ app/src/main/res/values-ja-rJP/strings.xml    |   3 -
+ app/src/main/res/values-ko-rKR/strings.xml    |   3 -
+ app/src/main/res/values-nl-rNL/strings.xml    |   3 -
+ app/src/main/res/values-pl-rPL/strings.xml    |   3 -
+ app/src/main/res/values-pt-rBR/strings.xml    |   3 -
+ app/src/main/res/values-pt-rPT/strings.xml    |   3 -
+ app/src/main/res/values-ro-rRO/strings.xml    |   3 -
+ app/src/main/res/values-ru-rRU/strings.xml    |   3 -
+ app/src/main/res/values-sk-rSK/strings.xml    |   3 -
+ app/src/main/res/values-tr-rTR/strings.xml    |   3 -
+ app/src/main/res/values-uk-rUA/strings.xml    |   3 -
+ app/src/main/res/values-vi-rVN/strings.xml    |   3 -
+ app/src/main/res/values-zh-rCN/strings.xml    |   3 -
+ app/src/main/res/values-zh-rTW/strings.xml    |   3 -
+ app/src/main/res/values/strings.xml           |   8 +-
+ 38 files changed, 266 insertions(+), 142 deletions(-)
+ create mode 100644 app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameTaskWatcher.kt
 
 diff --git a/app/src/main/Android.bp b/app/src/main/Android.bp
 index 8efe377..e2bcca4 100644
@@ -63,6 +66,31 @@ index 8efe377..e2bcca4 100644
          "vendor.lineage.powershare-V1-java",
      ],
  
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt b/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt
+index 5821464..7b5dda6 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt
+@@ -18,6 +18,7 @@ package com.crdroid.gamespace
+ 
+ import android.app.Application
+ import com.crdroid.gamespace.data.GameSession
++import com.crdroid.gamespace.gamebar.GameTaskWatcher
+ import dagger.hilt.android.HiltAndroidApp
+ import javax.inject.Inject
+ 
+@@ -25,10 +26,12 @@ import javax.inject.Inject
+ class GameSpace : Hilt_GameSpace() {
+ 
+     @Inject lateinit var session: GameSession
++    private lateinit var taskWatcher: GameTaskWatcher
+ 
+     override fun onCreate() {
+         super.onCreate()
+         // Restore settings left behind if the process died mid-session.
+         session.unregister()
++        taskWatcher = GameTaskWatcher(this).also { it.start() }
+     }
+ }
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/data/AppSettings.kt b/app/src/main/kotlin/com/crdroid/gamespace/data/AppSettings.kt
 index aced303..820fb48 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/data/AppSettings.kt
@@ -166,6 +194,267 @@ index 67460aa..bcab47e 100644
 -
      private fun Boolean.toInt() = if (this) 1 else 0
  }
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameTaskWatcher.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameTaskWatcher.kt
+new file mode 100644
+index 0000000..4e5314a
+--- /dev/null
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameTaskWatcher.kt
+@@ -0,0 +1,255 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package com.crdroid.gamespace.gamebar
++
++import android.app.ActivityTaskManager
++import android.app.KeyguardManager
++import android.app.TaskStackListener
++import android.content.BroadcastReceiver
++import android.content.Context
++import android.content.Intent
++import android.content.IntentFilter
++import android.content.pm.ApplicationInfo
++import android.content.pm.PackageManager
++import android.database.ContentObserver
++import android.net.Uri
++import android.os.Handler
++import android.os.HandlerThread
++import android.os.PowerManager
++import android.os.RemoteException
++import android.os.UserHandle
++import android.provider.Settings
++import android.util.Log
++
++class GameTaskWatcher(private val context: Context) {
++
++    private val powerManager = context.getSystemService(PowerManager::class.java)
++    private val keyguardManager = context.getSystemService(KeyguardManager::class.java)
++
++    private var handlerThread: HandlerThread? = null
++    private var handler: Handler? = null
++    private var started = false
++    private var activeGamePackage: String? = null
++
++    private val evaluateRunnable = Runnable { evaluateForeground() }
++
++    private val taskStackListener = object : TaskStackListener() {
++        override fun onTaskStackChanged() {
++            scheduleEvaluate()
++        }
++
++        override fun onTaskFocusChanged(taskId: Int, focused: Boolean) {
++            if (focused) {
++                scheduleEvaluate()
++            }
++        }
++    }
++
++    private var settingsObserver: ContentObserver? = null
++
++    private val screenReceiver = object : BroadcastReceiver() {
++        override fun onReceive(ctx: Context?, intent: Intent?) {
++            when (intent?.action) {
++                Intent.ACTION_SCREEN_OFF -> {
++                    handler?.let { h ->
++                        h.removeCallbacks(evaluateRunnable)
++                        h.post { stopSession() }
++                    }
++                }
++                Intent.ACTION_USER_PRESENT,
++                Intent.ACTION_SCREEN_ON -> scheduleEvaluate()
++            }
++        }
++    }
++
++    fun start() {
++        if (started) return
++        started = true
++
++        val thread = HandlerThread("GameTaskWatcher").apply { start() }
++        val h = Handler(thread.looper)
++        handlerThread = thread
++        handler = h
++
++        val observer = object : ContentObserver(h) {
++            override fun onChange(selfChange: Boolean, uri: Uri?) {
++                scheduleEvaluate()
++            }
++        }
++        settingsObserver = observer
++
++        val resolver = context.contentResolver
++        try {
++            Settings.System.getUriFor(KEY_GAME_LIST)?.let { uri ->
++                resolver.registerContentObserver(uri, false, observer, UserHandle.USER_ALL)
++            }
++            Settings.System.getUriFor(KEY_AUTO_DETECT)?.let { uri ->
++                resolver.registerContentObserver(uri, false, observer, UserHandle.USER_ALL)
++            }
++        } catch (e: SecurityException) {
++            Log.w(TAG, "Unable to register settings observer", e)
++        } catch (e: RuntimeException) {
++            Log.w(TAG, "Failed to register settings observer", e)
++        }
++
++        val filter = IntentFilter().apply {
++            addAction(Intent.ACTION_SCREEN_OFF)
++            addAction(Intent.ACTION_SCREEN_ON)
++            addAction(Intent.ACTION_USER_PRESENT)
++        }
++        try {
++            context.registerReceiver(screenReceiver, filter, null, h, Context.RECEIVER_NOT_EXPORTED)
++        } catch (e: SecurityException) {
++            Log.w(TAG, "Unable to register screen receiver", e)
++        } catch (e: RuntimeException) {
++            Log.w(TAG, "Failed to register screen receiver", e)
++        }
++
++        try {
++            ActivityTaskManager.getService().registerTaskStackListener(taskStackListener)
++        } catch (e: RemoteException) {
++            Log.w(TAG, "Unable to register TaskStackListener", e)
++        } catch (e: SecurityException) {
++            Log.w(TAG, "Permission denied registering TaskStackListener", e)
++        }
++
++        scheduleEvaluate()
++    }
++
++    private fun scheduleEvaluate() {
++        val h = handler ?: return
++        h.removeCallbacks(evaluateRunnable)
++        h.post(evaluateRunnable)
++    }
++
++    private fun evaluateForeground() {
++        if (powerManager?.isInteractive == false || keyguardManager?.isKeyguardLocked == true) {
++            stopSession()
++            return
++        }
++
++        val rootTaskInfo = try {
++            ActivityTaskManager.getService().getFocusedRootTaskInfo()
++        } catch (e: RemoteException) {
++            Log.w(TAG, "Failed to get focused root task", e)
++            return
++        } catch (e: SecurityException) {
++            Log.w(TAG, "Permission denied getting focused root task", e)
++            return
++        }
++
++        val pkg = rootTaskInfo?.topActivity?.packageName
++        if (pkg != null && pkg in TRANSIENT_IGNORE_PACKAGES) {
++            return
++        }
++
++        if (pkg == null) {
++            stopSession()
++            return
++        }
++
++        val userId = rootTaskInfo.userId.takeIf { it >= 0 } ?: context.userId
++        if (isGamePackage(pkg, userId)) {
++            if (pkg != activeGamePackage) {
++                startSession(pkg)
++            }
++        } else {
++            stopSession()
++        }
++    }
++
++    private fun isGamePackage(pkg: String, userId: Int): Boolean {
++        if (pkg == context.packageName) return false
++
++        val resolver = context.contentResolver
++        val configuredList = try {
++            Settings.System.getStringForUser(resolver, KEY_GAME_LIST, UserHandle.USER_CURRENT)
++        } catch (e: SecurityException) {
++            Log.w(TAG, "Unable to read $KEY_GAME_LIST", e)
++            null
++        }
++        val configuredGames = configuredList
++            ?.split(';')
++            ?.asSequence()
++            ?.map { it.trim() }
++            ?.filter { it.isNotEmpty() }
++            ?.map { it.substringBefore('=') }
++            ?.toSet()
++            .orEmpty()
++        if (pkg in configuredGames) {
++            return true
++        }
++
++        val autoDetect = try {
++            Settings.System.getIntForUser(resolver, KEY_AUTO_DETECT, 1, UserHandle.USER_CURRENT) == 1
++        } catch (e: SecurityException) {
++            Log.w(TAG, "Unable to read $KEY_AUTO_DETECT", e)
++            false
++        }
++        if (!autoDetect) return false
++
++        val appInfo = try {
++            context.packageManager.getApplicationInfoAsUser(pkg, 0, userId)
++        } catch (_: PackageManager.NameNotFoundException) {
++            return false
++        } catch (e: SecurityException) {
++            Log.w(TAG, "Permission denied reading app info for $pkg", e)
++            return false
++        } catch (e: RuntimeException) {
++            Log.w(TAG, "Failed reading app info for $pkg", e)
++            return false
++        }
++        return appInfo.category == ApplicationInfo.CATEGORY_GAME
++    }
++
++    private fun startSession(pkg: String) {
++        try {
++            val intent = Intent(context, SessionService::class.java)
++                .setAction(SessionService.ACTION_START)
++                .putExtra(SessionService.EXTRA_PACKAGE_NAME, pkg)
++            context.startService(intent)
++            activeGamePackage = pkg
++            Log.i(TAG, "Started SessionService for $pkg")
++        } catch (e: SecurityException) {
++            Log.w(TAG, "Unable to start SessionService for $pkg", e)
++        } catch (e: IllegalStateException) {
++            Log.w(TAG, "Unable to start SessionService for $pkg", e)
++        }
++    }
++
++    private fun stopSession() {
++        if (activeGamePackage == null) return
++        activeGamePackage = null
++        try {
++            context.stopService(Intent(context, SessionService::class.java))
++            Log.i(TAG, "Stopped SessionService")
++        } catch (e: SecurityException) {
++            Log.w(TAG, "Unable to stop SessionService", e)
++        }
++    }
++
++    private companion object {
++        const val TAG = "GameTaskWatcher"
++        const val KEY_GAME_LIST = "gamespace_game_list"
++        const val KEY_AUTO_DETECT = "gamespace_auto_game_detect"
++        val TRANSIENT_IGNORE_PACKAGES = setOf(
++            "com.crdroid.gamespace",
++            "com.android.systemui",
++            "com.android.permissioncontroller",
++            "com.google.android.permissioncontroller",
++        )
++    }
++}
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt b/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
 index beece79..883c6e0 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
