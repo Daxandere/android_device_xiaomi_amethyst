@@ -1,0 +1,210 @@
+From a75aaa990e3da5fdf04e99c59cc56e955051c988 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 19:01:07 +0000
+Subject: [PATCH] GameSpace: Decouple Evolution-X/crDroid-only deps for
+ LineageOS 24.0
+
+---
+ app/src/main/Android.bp                             |  2 --
+ .../com/crdroid/gamespace/data/AppSettings.kt       |  5 -----
+ .../com/crdroid/gamespace/data/GameSession.kt       |  5 -----
+ .../com/crdroid/gamespace/data/SessionState.kt      |  1 -
+ .../com/crdroid/gamespace/data/SystemSettings.kt    | 13 -------------
+ .../gamespace/gamebar/tiles/SystemToggles.kt        | 11 +++--------
+ .../gamespace/gamebar/tiles/TileRepository.kt       |  6 ------
+ .../crdroid/gamespace/settings/SettingsScreen.kt    | 12 ------------
+ 8 files changed, 3 insertions(+), 52 deletions(-)
+
+diff --git a/app/src/main/Android.bp b/app/src/main/Android.bp
+index 8efe377..e2bcca4 100644
+--- a/app/src/main/Android.bp
++++ b/app/src/main/Android.bp
+@@ -23,7 +23,6 @@ android_app {
+         "gson",
+         "hilt_android",
+         "org.lineageos.platform.internal",
+-        "com.crdroid.apps.resources",
+         "androidx.activity_activity-compose",
+         "androidx.compose.animation_animation",
+         "androidx.compose.animation_animation-core",
+@@ -34,7 +33,6 @@ android_app {
+         "kotlinx-coroutines-core",
+         "androidx.lifecycle_lifecycle-runtime-ktx",
+         "PlatformComposeSceneTransitionLayout",
+-        "commonutils",
+         "vendor.lineage.powershare-V1-java",
+     ],
+ 
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/data/AppSettings.kt b/app/src/main/kotlin/com/crdroid/gamespace/data/AppSettings.kt
+index aced303..820fb48 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/data/AppSettings.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/data/AppSettings.kt
+@@ -178,10 +178,6 @@ class AppSettings @Inject constructor(private val context: Context) {
+         get() = db.getBoolean(KEY_DOUBLE_TAP_SLEEP_DISABLE, true)
+         set(it) = db.edit().putBoolean(KEY_DOUBLE_TAP_SLEEP_DISABLE, it).apply()
+ 
+-    var noPulseBassHaptics
+-        get() = db.getBoolean(KEY_PULSE_BASS_DISABLE, true)
+-        set(it) = db.edit().putBoolean(KEY_PULSE_BASS_DISABLE, it).apply()
+-
+     var refreshRateLock: Int
+         get() = db.getString(KEY_REFRESH_RATE_LOCK, "0")?.toIntOrNull() ?: 0
+         set(value) = db.edit().putString(KEY_REFRESH_RATE_LOCK, value.toString()).apply()
+@@ -221,7 +217,6 @@ class AppSettings @Inject constructor(private val context: Context) {
+         const val KEY_OVERLAY_STYLE = "gamespace_overlay_style"
+         const val KEY_ICON_IDLE_ALPHA = "gamespace_icon_idle_alpha"
+         const val KEY_AUTO_DND = "gamespace_auto_dnd"
+-        const val KEY_PULSE_BASS_DISABLE = "gamespace_pulse_bass_haptics_disabled"
+         const val KEY_DOUBLE_TAP_SLEEP_DISABLE = "gamespace_double_tap_sleep_disabled"
+         const val KEY_HIGH_TOUCH_POLLING_RATE = "gamespace_high_touch_polling_rate"
+         const val KEY_FAST_CHARGE_ENABLED = "gamespace_fast_charge_enabled"
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt b/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt
+index 79be563..27e3a65 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt
+@@ -71,10 +71,6 @@ class GameSession @Inject constructor(
+             saved.ringerMode = audioManager.ringerModeInternal
+             audioManager.ringerModeInternal = appSettings.ringerMode
+         }
+-        if (appSettings.noPulseBassHaptics) {
+-            saved.pulseBassHaptics = systemSettings.pulseBassHaptics
+-            systemSettings.pulseBassHaptics = 0
+-        }
+         if (appSettings.noDoubleTapToSleep) {
+             saved.doubleTapToSleep = systemSettings.doubleTapToSleep
+             systemSettings.doubleTapToSleep = false
+@@ -107,7 +103,6 @@ class GameSession @Inject constructor(
+         orig.statusbarBrightness?.let { systemSettings.statusbarBrightness = it }
+         orig.headsup?.let { systemSettings.headsup = it }
+         orig.ringerMode?.let { audioManager.ringerModeInternal = it }
+-        orig.pulseBassHaptics?.let { systemSettings.pulseBassHaptics = it }
+         orig.doubleTapToSleep?.let { systemSettings.doubleTapToSleep = it }
+         orig.highTouchPollingRate?.let { systemSettings.highTouchPollingRate = it }
+         orig.fastChargeMode?.let { systemSettings.fastChargeMode = it }
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/data/SessionState.kt b/app/src/main/kotlin/com/crdroid/gamespace/data/SessionState.kt
+index f99856c..6fae577 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/data/SessionState.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/data/SessionState.kt
+@@ -25,7 +25,6 @@ data class SessionState(
+     var statusbarBrightness: Boolean? = null,
+     var headsup: Boolean? = null,
+     var ringerMode: Int? = null,
+-    var pulseBassHaptics: Int? = null,
+     var doubleTapToSleep: Boolean? = null,
+     var highTouchPollingRate: Boolean? = null,
+     var fastChargeMode: Int? = null,
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt b/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
+index 67460aa..618b7cd 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
+@@ -187,18 +187,5 @@ class SystemSettings @Inject constructor(
+             )
+         }
+ 
+-    var pulseBassHaptics
+-        get() =
+-            Settings.Secure.getIntForUser(
+-                resolver, Settings.Secure.PULSE_BASS_HAPTICS, 0,
+-                UserHandle.USER_CURRENT
+-            )
+-        set(value) {
+-            Settings.Secure.putIntForUser(
+-                resolver, Settings.Secure.PULSE_BASS_HAPTICS,
+-                value, UserHandle.USER_CURRENT
+-            )
+-        }
+-
+     private fun Boolean.toInt() = if (this) 1 else 0
+ }
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt
+index 1907db5..67ddf39 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/SystemToggles.kt
+@@ -221,14 +221,14 @@ class SystemToggles(private val context: Context) {
+                     resolver, LineageSettings.System.SYSTEM_PROFILES_ENABLED,
+                     if (active) 0 else 1, UserHandle.USER_CURRENT
+                 )
+-                Feature.SCREEN_RECORD -> sendScreenRecord(ACTION_RECORD_TOGGLE)
++                Feature.SCREEN_RECORD -> Unit
+             }
+             Unit
+         }.onFailure { Log.w(TAG, "Toggle $feature failed", it) }
+         scheduleChange()
+     }
+ 
+-    fun stopScreenRecord() = sendScreenRecord(ACTION_RECORD_STOP)
++    fun stopScreenRecord() = Unit
+ 
+     fun takeScreenshot(onDone: () -> Unit) {
+         handler.postDelayed({
+@@ -246,11 +246,7 @@ class SystemToggles(private val context: Context) {
+         context.registerReceiver(receiver, receiverFilter, Context.RECEIVER_EXPORTED)
+         context.registerReceiver(null, IntentFilter(UsbManager.ACTION_USB_STATE))
+             ?.let { receiver.onReceive(context, it) }
+-        context.registerReceiver(
+-            recordReceiver, IntentFilter(ACTION_RECORD_STATE),
+-            SYSTEMUI_PERMISSION, handler, Context.RECEIVER_EXPORTED
+-        )
+-        sendScreenRecord(ACTION_RECORD_QUERY)
++        // Screen record broadcast contract not present in stock LineageOS SystemUI
+         syncHandle = ContentResolver.addStatusChangeListener(
+             ContentResolver.SYNC_OBSERVER_TYPE_SETTINGS
+         ) { scheduleChange() }
+@@ -285,7 +281,6 @@ class SystemToggles(private val context: Context) {
+         handler.removeCallbacks(notifyChange)
+         runCatching { resolver.unregisterContentObserver(settingsObserver) }
+         runCatching { context.unregisterReceiver(receiver) }
+-        runCatching { context.unregisterReceiver(recordReceiver) }
+         syncHandle?.let { ContentResolver.removeStatusChangeListener(it) }
+         syncHandle = null
+         runCatching { camera.unregisterTorchCallback(torchCallback) }
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
+index b01f1e2..7c3af63 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/tiles/TileRepository.kt
+@@ -513,12 +513,6 @@ class TileRepository @Inject constructor(
+             context.getString(R.string.tile_smart_pixels),
+             iconOffRes = R.drawable.ic_qs_tile_smart_pixels_off,
+         ))
+-        add(platformTile(
+-            Feature.SCREEN_RECORD,
+-            R.drawable.ic_qs_tile_screen_record,
+-            context.getString(R.string.tile_screen_record),
+-            iconOffRes = R.drawable.ic_qs_tile_screen_record_off,
+-        ))
+         add(FixedActionTile(
+             id = Feature.SCREENSHOT,
+             label = context.getString(R.string.tile_screenshot),
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt b/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
+index beece79..883c6e0 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
+@@ -109,7 +109,6 @@ private fun InGameSettings(viewModel: SettingsViewModel, prefs: SharedPreference
+     val noAutoBrightness by prefs.booleanState(AppSettings.KEY_AUTO_BRIGHTNESS_DISABLE, true)
+     val stayAwake by prefs.booleanState(AppSettings.KEY_STAY_AWAKE, false)
+     val refreshRate by prefs.stringState(AppSettings.KEY_REFRESH_RATE_LOCK, "0")
+-    val noPulseHaptics by prefs.booleanState(AppSettings.KEY_PULSE_BASS_DISABLE, true)
+     val noDoubleTapSleep by prefs.booleanState(AppSettings.KEY_DOUBLE_TAP_SLEEP_DISABLE, true)
+     val sessionSummary by prefs.booleanState(AppSettings.KEY_SESSION_SUMMARY, true)
+     val highTouchPolling by prefs.booleanState(AppSettings.KEY_HIGH_TOUCH_POLLING_RATE, false)
+@@ -197,17 +196,6 @@ private fun InGameSettings(viewModel: SettingsViewModel, prefs: SharedPreference
+                 )
+             }
+         }
+-        if (viewModel.hasVibrator) {
+-            item {
+-                SwitchPreference(
+-                    title = stringResource(R.string.pulse_bass_haptics_disabled_title),
+-                    summary = stringResource(R.string.pulse_bass_haptics_disabled_summary),
+-                    icon = R.drawable.ic_vibration,
+-                    checked = noPulseHaptics,
+-                    onCheckedChange = { prefs.edit { putBoolean(AppSettings.KEY_PULSE_BASS_DISABLE, it) } },
+-                )
+-            }
+-        }
+         item {
+             SwitchPreference(
+                 title = stringResource(R.string.double_tap_sleep_disabled_title),
+-- 
+2.43.0
+

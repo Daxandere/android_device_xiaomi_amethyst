@@ -78,9 +78,11 @@ esac
 FWB_REPO="$TREE_ROOT/frameworks/base"
 THEMEPICKER_REPO="$TREE_ROOT/packages/apps/ThemePicker"
 SEPOLICY_REPO="$TREE_ROOT/system/sepolicy"
+GAMESPACE_REPO="$TREE_ROOT/packages/apps/GameSpace"
 FWB_PATCH_DIR="$SCRIPT_DIR/frameworks_base"
 THEMEPICKER_PATCH_DIR="$SCRIPT_DIR/packages_apps_ThemePicker"
 SEPOLICY_PATCH_DIR="$SCRIPT_DIR/system_sepolicy"
+GAMESPACE_PATCH_DIR="$SCRIPT_DIR/packages_apps_GameSpace"
 
 for dir in "$FWB_PATCH_DIR" "$THEMEPICKER_PATCH_DIR" "$SEPOLICY_PATCH_DIR"; do
   if [ ! -d "$dir" ]; then
@@ -99,6 +101,7 @@ shopt -s nullglob
 fwb_patches=("$FWB_PATCH_DIR"/*.patch)
 themepicker_patches=("$THEMEPICKER_PATCH_DIR"/*.patch)
 sepolicy_patches=("$SEPOLICY_PATCH_DIR"/*.patch)
+gamespace_patches=("$GAMESPACE_PATCH_DIR"/*.patch)
 shopt -u nullglob
 
 if [ "${#fwb_patches[@]}" -eq 0 ]; then
@@ -169,5 +172,14 @@ done
 for patch in "${sepolicy_patches[@]}"; do
   apply_one "$SEPOLICY_REPO" "$patch"
 done
+
+# packages/apps/GameSpace: opcional segun presencia del checkout.
+if [ -d "$GAMESPACE_REPO/.git" ] && [ "${#gamespace_patches[@]}" -gt 0 ]; then
+  for patch in "${gamespace_patches[@]}"; do
+    apply_one "$GAMESPACE_REPO" "$patch"
+  done
+elif [ "${#gamespace_patches[@]}" -gt 0 ]; then
+  echo "--> Omitido: packages/apps/GameSpace no esta inicializado como repo Git"
+fi
 
 echo "OK: parches aplicados correctamente."
