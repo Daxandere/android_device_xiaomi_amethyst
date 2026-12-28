@@ -280,7 +280,7 @@ class DisplayExtrasActivity : ComponentActivity() {
                 KEY_EDGE_LIGHT_ENABLED,
                 0,
                 UserHandle.USER_CURRENT,
-            ) == 1
+            ) != 0
 
         fun setEdgeLightEnabled(context: Context, enabled: Boolean) {
             Settings.System.putIntForUser(
