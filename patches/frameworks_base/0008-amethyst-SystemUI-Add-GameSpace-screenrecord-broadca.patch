@@ -1,4 +1,4 @@
-From 34858b0b60945a549985a8a034e45c79ec185379 Mon Sep 17 00:00:00 2001
+From a5331002cbb216058cc38abf90411efedd28fdc5 Mon Sep 17 00:00:00 2001
 From: Daxandere <daxandere@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 19:39:40 +0000
 Subject: [PATCH 8/8] amethyst: SystemUI: Add GameSpace screenrecord broadcast
@@ -29,7 +29,7 @@ index a83e306e053c..d3a11930f4ac 100644
  
 diff --git a/packages/SystemUI/src/com/android/systemui/screenrecord/GameSpaceScreenRecordBridge.kt b/packages/SystemUI/src/com/android/systemui/screenrecord/GameSpaceScreenRecordBridge.kt
 new file mode 100644
-index 000000000000..816ac8ceceb3
+index 000000000000..c4baa8530118
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/screenrecord/GameSpaceScreenRecordBridge.kt
 @@ -0,0 +1,190 @@
@@ -122,7 +122,7 @@ index 000000000000..816ac8ceceb3
 +                addAction(ACTION_STOP)
 +                addAction(ACTION_QUERY)
 +            }
-+        context.registerReceiver(
++        context.registerReceiverForAllUsers(
 +            actionReceiver,
 +            filter,
 +            PERMISSION_SCREEN_RECORDING,

@@ -1,4 +1,4 @@
-From f3b6ce3518acb7111435fe9a738b26ba75b2f0b6 Mon Sep 17 00:00:00 2001
+From 1cfb80732ed7bf82aae0c9001a79be9f064814b5 Mon Sep 17 00:00:00 2001
 From: Daxandere <daxandere@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 19:01:07 +0000
 Subject: [PATCH] GameSpace: Decouple Evolution-X/crDroid-only deps for
@@ -11,9 +11,37 @@ Subject: [PATCH] GameSpace: Decouple Evolution-X/crDroid-only deps for
  .../crdroid/gamespace/data/SessionState.kt    |  1 -
  .../crdroid/gamespace/data/SystemSettings.kt  | 28 ++-----------------
  .../gamespace/settings/SettingsScreen.kt      | 12 --------
- app/src/main/res/values-es-rES/strings.xml    |  2 ++
- app/src/main/res/values/strings.xml           |  4 ++-
- 8 files changed, 8 insertions(+), 51 deletions(-)
+ app/src/main/res/values-af-rZA/strings.xml    |  3 --
+ app/src/main/res/values-ar-rSA/strings.xml    |  3 --
+ app/src/main/res/values-ca-rES/strings.xml    |  3 --
+ app/src/main/res/values-cs-rCZ/strings.xml    |  3 --
+ app/src/main/res/values-da-rDK/strings.xml    |  3 --
+ app/src/main/res/values-de-rDE/strings.xml    |  3 --
+ app/src/main/res/values-el-rGR/strings.xml    |  3 --
+ app/src/main/res/values-es-rES/strings.xml    |  5 ++--
+ app/src/main/res/values-fa-rIR/strings.xml    |  3 --
+ app/src/main/res/values-fi-rFI/strings.xml    |  3 --
+ app/src/main/res/values-fr-rFR/strings.xml    |  3 --
+ app/src/main/res/values-hu-rHU/strings.xml    |  3 --
+ app/src/main/res/values-in-rID/strings.xml    |  3 --
+ app/src/main/res/values-it-rIT/strings.xml    |  3 --
+ app/src/main/res/values-iw-rIL/strings.xml    |  3 --
+ app/src/main/res/values-ja-rJP/strings.xml    |  3 --
+ app/src/main/res/values-ko-rKR/strings.xml    |  3 --
+ app/src/main/res/values-nl-rNL/strings.xml    |  3 --
+ app/src/main/res/values-pl-rPL/strings.xml    |  3 --
+ app/src/main/res/values-pt-rBR/strings.xml    |  3 --
+ app/src/main/res/values-pt-rPT/strings.xml    |  3 --
+ app/src/main/res/values-ro-rRO/strings.xml    |  3 --
+ app/src/main/res/values-ru-rRU/strings.xml    |  3 --
+ app/src/main/res/values-sk-rSK/strings.xml    |  3 --
+ app/src/main/res/values-tr-rTR/strings.xml    |  3 --
+ app/src/main/res/values-uk-rUA/strings.xml    |  3 --
+ app/src/main/res/values-vi-rVN/strings.xml    |  3 --
+ app/src/main/res/values-zh-rCN/strings.xml    |  3 --
+ app/src/main/res/values-zh-rTW/strings.xml    |  3 --
+ app/src/main/res/values/strings.xml           |  8 ++----
+ 36 files changed, 8 insertions(+), 142 deletions(-)
 
 diff --git a/app/src/main/Android.bp b/app/src/main/Android.bp
 index 8efe377..e2bcca4 100644
@@ -168,23 +196,368 @@ index beece79..883c6e0 100644
          item {
              SwitchPreference(
                  title = stringResource(R.string.double_tap_sleep_disabled_title),
+diff --git a/app/src/main/res/values-af-rZA/strings.xml b/app/src/main/res/values-af-rZA/strings.xml
+index ec5d668..1a4e1f7 100644
+--- a/app/src/main/res/values-af-rZA/strings.xml
++++ b/app/src/main/res/values-af-rZA/strings.xml
+@@ -138,7 +138,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Auto game detection</string>
+     <string name="auto_game_detect_summary">Automatically add apps marked as games by their developer</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+ </resources>
+diff --git a/app/src/main/res/values-ar-rSA/strings.xml b/app/src/main/res/values-ar-rSA/strings.xml
+index 03ac7b9..edf5a0f 100644
+--- a/app/src/main/res/values-ar-rSA/strings.xml
++++ b/app/src/main/res/values-ar-rSA/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">الكشف التلقائي للعبة</string>
+     <string name="auto_game_detect_summary">إضافة تطبيقات تم تحديدها كألعاب من قبل مطوري هذه التطبيقات تلقائياً</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">تعطيل قواعد النبض اللمس</string>
+-    <string name="pulse_bass_haptics_disabled_summary">تعطيل قواعد النبض تلقائياً في حالة التمكين</string>
+ </resources>
+diff --git a/app/src/main/res/values-ca-rES/strings.xml b/app/src/main/res/values-ca-rES/strings.xml
+index 5cbe4ff..8c2941f 100644
+--- a/app/src/main/res/values-ca-rES/strings.xml
++++ b/app/src/main/res/values-ca-rES/strings.xml
+@@ -138,7 +138,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Auto game detection</string>
+     <string name="auto_game_detect_summary">Automatically add apps marked as games by their developer</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+ </resources>
+diff --git a/app/src/main/res/values-cs-rCZ/strings.xml b/app/src/main/res/values-cs-rCZ/strings.xml
+index 6f88641..936c900 100644
+--- a/app/src/main/res/values-cs-rCZ/strings.xml
++++ b/app/src/main/res/values-cs-rCZ/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Auto game detection</string>
+     <string name="auto_game_detect_summary">Automatically add apps marked as games by their developer</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+ </resources>
+diff --git a/app/src/main/res/values-da-rDK/strings.xml b/app/src/main/res/values-da-rDK/strings.xml
+index fde08d7..ea47b0b 100644
+--- a/app/src/main/res/values-da-rDK/strings.xml
++++ b/app/src/main/res/values-da-rDK/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Auto game detection</string>
+     <string name="auto_game_detect_summary">Automatically add apps marked as games by their developer</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+ </resources>
+diff --git a/app/src/main/res/values-de-rDE/strings.xml b/app/src/main/res/values-de-rDE/strings.xml
+index 36f6fba..7f23281 100644
+--- a/app/src/main/res/values-de-rDE/strings.xml
++++ b/app/src/main/res/values-de-rDE/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Auto-Spielerkennung</string>
+     <string name="auto_game_detect_summary">Füge automatisch Spiele hinzu, die von ihrem Entwickler als Spiele markiert sind</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Pulse-Bass-Haptik deaktivieren</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Deaktiviert die Pulse-Bass-Haptik automatisch, falls aktiv</string>
+ </resources>
+diff --git a/app/src/main/res/values-el-rGR/strings.xml b/app/src/main/res/values-el-rGR/strings.xml
+index afd7896..6a60032 100644
+--- a/app/src/main/res/values-el-rGR/strings.xml
++++ b/app/src/main/res/values-el-rGR/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Auto game detection</string>
+     <string name="auto_game_detect_summary">Automatically add apps marked as games by their developer</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+ </resources>
 diff --git a/app/src/main/res/values-es-rES/strings.xml b/app/src/main/res/values-es-rES/strings.xml
-index 78cccda..36760e0 100644
+index 78cccda..7ca4287 100644
 --- a/app/src/main/res/values-es-rES/strings.xml
 +++ b/app/src/main/res/values-es-rES/strings.xml
-@@ -146,4 +146,6 @@
-     <!-- Pulse bass haptics -->
-     <string name="pulse_bass_haptics_disabled_title">Desactivar háptica de pulso con graves</string>
-     <string name="pulse_bass_haptics_disabled_summary">Desactivar automáticamente la háptica de pulso con graves si está activada</string>
+@@ -143,7 +143,6 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Detección automática de juegos</string>
+     <string name="auto_game_detect_summary">Añadir automáticamente aplicaciones marcadas como juegos por su desarrollador</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Desactivar háptica de pulso con graves</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Desactivar automáticamente la háptica de pulso con graves si está activada</string>
 +    <string name="generic_search">Buscar</string>
-+    <string name="generic_back">Atr?s</string>
++    <string name="generic_back">Atrás</string>
+ </resources>
+diff --git a/app/src/main/res/values-fa-rIR/strings.xml b/app/src/main/res/values-fa-rIR/strings.xml
+index cddfb79..1b20af2 100644
+--- a/app/src/main/res/values-fa-rIR/strings.xml
++++ b/app/src/main/res/values-fa-rIR/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">شناسایی خودکار بازی</string>
+     <string name="auto_game_detect_summary">افزودن خودکار برنامه‌هایی که توسط توسعه‌دهنده به عنوان بازی علامت‌گذاری شده‌اند</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">غیرفعال‌سازی لرزش بیس پالس</string>
+-    <string name="pulse_bass_haptics_disabled_summary">غیرفعال‌سازی خودکار لرزش بیس پالس در صورت روشن بودن</string>
+ </resources>
+diff --git a/app/src/main/res/values-fi-rFI/strings.xml b/app/src/main/res/values-fi-rFI/strings.xml
+index ca85cc8..cb1368a 100644
+--- a/app/src/main/res/values-fi-rFI/strings.xml
++++ b/app/src/main/res/values-fi-rFI/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Auto game detection</string>
+     <string name="auto_game_detect_summary">Automatically add apps marked as games by their developer</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+ </resources>
+diff --git a/app/src/main/res/values-fr-rFR/strings.xml b/app/src/main/res/values-fr-rFR/strings.xml
+index de4b848..83dbf9c 100644
+--- a/app/src/main/res/values-fr-rFR/strings.xml
++++ b/app/src/main/res/values-fr-rFR/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Détection automatique du jeu</string>
+     <string name="auto_game_detect_summary">Ajouter automatiquement les applications marquées comme jeux par leur développeur</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Désactiver l\'impulsion tactile des basses</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Désactiver automatiquement les tactiques de basse-basse si activée</string>
+ </resources>
+diff --git a/app/src/main/res/values-hu-rHU/strings.xml b/app/src/main/res/values-hu-rHU/strings.xml
+index d1cb57e..c6853a5 100644
+--- a/app/src/main/res/values-hu-rHU/strings.xml
++++ b/app/src/main/res/values-hu-rHU/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Automatikus játékészlelés</string>
+     <string name="auto_game_detect_summary">A fejlesztő által játékként megjelölt alkalmazások automatikus hozzáadása</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Pulzáló basszus haptikus jelzések letiltása</string>
+-    <string name="pulse_bass_haptics_disabled_summary">A pulzáló basszus haptikus hangjának automatikus letiltása, ha engedélyezve van</string>
+ </resources>
+diff --git a/app/src/main/res/values-in-rID/strings.xml b/app/src/main/res/values-in-rID/strings.xml
+index 7c2c2a2..a484936 100644
+--- a/app/src/main/res/values-in-rID/strings.xml
++++ b/app/src/main/res/values-in-rID/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Deteksi game otomatis</string>
+     <string name="auto_game_detect_summary">Secara otomatis menambahkan aplikasi yang ditandai sebagai game oleh pengembangnya</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Nonaktifkan denyut haptik bass</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Secara otomatis menonaktifkan denyut haptik bass jika diaktifkan</string>
+ </resources>
+diff --git a/app/src/main/res/values-it-rIT/strings.xml b/app/src/main/res/values-it-rIT/strings.xml
+index 1f38210..e62c65d 100644
+--- a/app/src/main/res/values-it-rIT/strings.xml
++++ b/app/src/main/res/values-it-rIT/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Auto game detection</string>
+     <string name="auto_game_detect_summary">Automatically add apps marked as games by their developer</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+ </resources>
+diff --git a/app/src/main/res/values-iw-rIL/strings.xml b/app/src/main/res/values-iw-rIL/strings.xml
+index 44e11e2..5a03d3d 100644
+--- a/app/src/main/res/values-iw-rIL/strings.xml
++++ b/app/src/main/res/values-iw-rIL/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Auto game detection</string>
+     <string name="auto_game_detect_summary">Automatically add apps marked as games by their developer</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+ </resources>
+diff --git a/app/src/main/res/values-ja-rJP/strings.xml b/app/src/main/res/values-ja-rJP/strings.xml
+index 5bd4852..d6868b0 100644
+--- a/app/src/main/res/values-ja-rJP/strings.xml
++++ b/app/src/main/res/values-ja-rJP/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">ゲームの自動検出</string>
+     <string name="auto_game_detect_summary">開発者によってゲームとしてマークされたアプリを自動的に追加する</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">パルス低音ハプティクスを無効化</string>
+-    <string name="pulse_bass_haptics_disabled_summary">有効な場合、パルス低音ハプティクスを自動的に無効化する</string>
+ </resources>
+diff --git a/app/src/main/res/values-ko-rKR/strings.xml b/app/src/main/res/values-ko-rKR/strings.xml
+index 6263e0c..8b25d5f 100644
+--- a/app/src/main/res/values-ko-rKR/strings.xml
++++ b/app/src/main/res/values-ko-rKR/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">게임 자동 감지</string>
+     <string name="auto_game_detect_summary">개발자가 게임으로 분류한 앱을 자동으로 추가</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">펄스 베이스 햅틱 비활성화</string>
+-    <string name="pulse_bass_haptics_disabled_summary">활성화되어 있을 경우 펄스 베이스 햅틱을 자동으로 비활성화합니다</string>
+ </resources>
+diff --git a/app/src/main/res/values-nl-rNL/strings.xml b/app/src/main/res/values-nl-rNL/strings.xml
+index d73cb15..36f371c 100644
+--- a/app/src/main/res/values-nl-rNL/strings.xml
++++ b/app/src/main/res/values-nl-rNL/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Auto game detection</string>
+     <string name="auto_game_detect_summary">Automatically add apps marked as games by their developer</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+ </resources>
+diff --git a/app/src/main/res/values-pl-rPL/strings.xml b/app/src/main/res/values-pl-rPL/strings.xml
+index 34268f8..8cf106f 100644
+--- a/app/src/main/res/values-pl-rPL/strings.xml
++++ b/app/src/main/res/values-pl-rPL/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Automatyczne wykrywanie gier</string>
+     <string name="auto_game_detect_summary">Automatycznie dodawaj aplikacje oznaczone jako gry przez programistę</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Wyłącz wibracje basowe</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Automatycznie wyłącz funkcję wibracji basowej, jeśli jest włączona</string>
+ </resources>
+diff --git a/app/src/main/res/values-pt-rBR/strings.xml b/app/src/main/res/values-pt-rBR/strings.xml
+index 9f477bf..be47aa9 100644
+--- a/app/src/main/res/values-pt-rBR/strings.xml
++++ b/app/src/main/res/values-pt-rBR/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Detecção automática de jogo</string>
+     <string name="auto_game_detect_summary">Adicionar automaticamente aplicativos marcados como jogos pelo desenvolvedor</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Desativar pulsações com base nos cartões</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Desativar bússola fundida automaticamente se ativado</string>
+ </resources>
+diff --git a/app/src/main/res/values-pt-rPT/strings.xml b/app/src/main/res/values-pt-rPT/strings.xml
+index d0e2e02..11f2db2 100644
+--- a/app/src/main/res/values-pt-rPT/strings.xml
++++ b/app/src/main/res/values-pt-rPT/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Deteção automática de jogo</string>
+     <string name="auto_game_detect_summary">Adicionar automaticamente aplicações marcadas como jogos pelo programador</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+ </resources>
+diff --git a/app/src/main/res/values-ro-rRO/strings.xml b/app/src/main/res/values-ro-rRO/strings.xml
+index 7969b99..f62f170 100644
+--- a/app/src/main/res/values-ro-rRO/strings.xml
++++ b/app/src/main/res/values-ro-rRO/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Detectare automată a jocurilor</string>
+     <string name="auto_game_detect_summary">Adaugă automat aplicațiile marcate ca jocuri de către dezvoltatorul lor</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Dezactivare haptics puls bas</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Dezactivează automat bass haptics dacă este activat</string>
+ </resources>
+diff --git a/app/src/main/res/values-ru-rRU/strings.xml b/app/src/main/res/values-ru-rRU/strings.xml
+index f50a20b..52bd395 100644
+--- a/app/src/main/res/values-ru-rRU/strings.xml
++++ b/app/src/main/res/values-ru-rRU/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Автоопределение игры</string>
+     <string name="auto_game_detect_summary">Автоматически добавлять приложения, отмеченные разработчиками как игры</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Отключить пульсирующую басовую вибрацию</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Автоматически отключать пульсирующую басовую вибрацию, если включена</string>
+ </resources>
+diff --git a/app/src/main/res/values-sk-rSK/strings.xml b/app/src/main/res/values-sk-rSK/strings.xml
+index d3c30bf..0b4205b 100644
+--- a/app/src/main/res/values-sk-rSK/strings.xml
++++ b/app/src/main/res/values-sk-rSK/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Auto game detection</string>
+     <string name="auto_game_detect_summary">Automatically add apps marked as games by their developer</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+ </resources>
+diff --git a/app/src/main/res/values-tr-rTR/strings.xml b/app/src/main/res/values-tr-rTR/strings.xml
+index 30761f9..988c0d1 100644
+--- a/app/src/main/res/values-tr-rTR/strings.xml
++++ b/app/src/main/res/values-tr-rTR/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Otomatik oyun algılama</string>
+     <string name="auto_game_detect_summary">Geliştiricisi tarafından oyun olarak işaretlenmiş uygulamaları otomatik olarak ekle</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Nabız bas titreşimlerini devre dışı bırak</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Etkinse nabız bas titreşimlerini otomatik olarak devre dışı bırak</string>
+ </resources>
+diff --git a/app/src/main/res/values-uk-rUA/strings.xml b/app/src/main/res/values-uk-rUA/strings.xml
+index 9789da8..5a5767d 100644
+--- a/app/src/main/res/values-uk-rUA/strings.xml
++++ b/app/src/main/res/values-uk-rUA/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Автовизначення гри</string>
+     <string name="auto_game_detect_summary">Автоматично додавати додатки, позначені як ігри їх розробником</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Вимкнути пульсуючі бази по тактилі</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Автоматично відключити пульсацію, якщо ввімкнено</string>
+ </resources>
+diff --git a/app/src/main/res/values-vi-rVN/strings.xml b/app/src/main/res/values-vi-rVN/strings.xml
+index 4fa280c..0a17b4d 100644
+--- a/app/src/main/res/values-vi-rVN/strings.xml
++++ b/app/src/main/res/values-vi-rVN/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">Tự động phát hiện trò chơi</string>
+     <string name="auto_game_detect_summary">Tự động thêm các ứng dụng được chỉ định trò chơi</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+ </resources>
+diff --git a/app/src/main/res/values-zh-rCN/strings.xml b/app/src/main/res/values-zh-rCN/strings.xml
+index c8f35fe..9e1d19c 100644
+--- a/app/src/main/res/values-zh-rCN/strings.xml
++++ b/app/src/main/res/values-zh-rCN/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">自动检测游戏</string>
+     <string name="auto_game_detect_summary">自动添加被开发者标记为游戏的应用</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">禁用脉冲低音触觉</string>
+-    <string name="pulse_bass_haptics_disabled_summary">如果启用，则自动禁用脉冲低音触觉反馈</string>
+ </resources>
+diff --git a/app/src/main/res/values-zh-rTW/strings.xml b/app/src/main/res/values-zh-rTW/strings.xml
+index a3d4396..007b3c9 100644
+--- a/app/src/main/res/values-zh-rTW/strings.xml
++++ b/app/src/main/res/values-zh-rTW/strings.xml
+@@ -143,7 +143,4 @@
+     <!-- Game auto-detect -->
+     <string name="auto_game_detect_title">遊戲自動偵測</string>
+     <string name="auto_game_detect_summary">自動新增開發者標記為遊戲的應用程式</string>
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">停用重低音脈衝觸覺回饋</string>
+-    <string name="pulse_bass_haptics_disabled_summary">若已啟用，則自動停用重低音震動回饋</string>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index d676060..e1e6c04 100644
+index d676060..a1623e6 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
-@@ -241,4 +241,6 @@
+@@ -235,10 +235,8 @@
+     <string name="auto_game_detect_title">Auto game detection</string>
+     <string name="auto_game_detect_summary">Automatically add apps marked as games by their developer</string>
  
+-    <!-- Pulse bass haptics -->
+-    <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
+-    <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+-
      <string name="double_tap_sleep_disabled_title">Disable double tap to sleep</string>
      <string name="double_tap_sleep_disabled_summary">Ignore double taps on the status bar while gaming</string>
 - </resources>

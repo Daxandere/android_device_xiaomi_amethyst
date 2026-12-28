@@ -1,4 +1,4 @@
-From 2375c118e8524a81daeb565a76b6ac04d5a56134 Mon Sep 17 00:00:00 2001
+From 7befc1d37eb33b0bb4e56309fc5eea3c21beca1d Mon Sep 17 00:00:00 2001
 From: Daxandere <daxandere@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 17:17:35 +0000
 Subject: [PATCH 6/8] amethyst: services: Add 3-finger swipe down screenshot
@@ -7,9 +7,9 @@ Subject: [PATCH 6/8] amethyst: services: Add 3-finger swipe down screenshot
 Change-Id: Id4f02fbacd1fcc1709619badbba9405be9fcddc3
 ---
  core/java/android/provider/Settings.java      |   9 +
- .../server/policy/PhoneWindowManager.java     |  33 ++
- .../policy/ThreeFingersSwipeListener.java     | 484 ++++++++++++++++++
- 3 files changed, 526 insertions(+)
+ .../server/policy/PhoneWindowManager.java     |  33 +
+ .../policy/ThreeFingersSwipeListener.java     | 598 ++++++++++++++++++
+ 3 files changed, 640 insertions(+)
  create mode 100644 services/core/java/com/android/server/policy/ThreeFingersSwipeListener.java
 
 diff --git a/core/java/android/provider/Settings.java b/core/java/android/provider/Settings.java
@@ -120,10 +120,10 @@ index e17c6ae561d5..901cd87add98 100644
              postUpdateSettings();
 diff --git a/services/core/java/com/android/server/policy/ThreeFingersSwipeListener.java b/services/core/java/com/android/server/policy/ThreeFingersSwipeListener.java
 new file mode 100644
-index 000000000000..455994cb0b73
+index 000000000000..b443f28bd6c2
 --- /dev/null
 +++ b/services/core/java/com/android/server/policy/ThreeFingersSwipeListener.java
-@@ -0,0 +1,484 @@
+@@ -0,0 +1,598 @@
 +/*
 + * Copyright (C) 2019 The PixelExperience Project
 + * Copyright (C) 2024-2025 crDroid Android Project
@@ -143,12 +143,15 @@ index 000000000000..455994cb0b73
 +
 +package com.android.server.policy;
 +
++import android.app.ActivityManager;
 +import android.content.BroadcastReceiver;
 +import android.content.ComponentName;
 +import android.content.Context;
 +import android.content.Intent;
 +import android.content.IntentFilter;
 +import android.content.ServiceConnection;
++import android.content.pm.ApplicationInfo;
++import android.content.pm.PackageManager;
 +import android.hardware.display.DisplayManager;
 +import android.hardware.input.InputManager;
 +import android.os.Handler;
@@ -186,10 +189,13 @@ index 000000000000..455994cb0b73
 +    private static final int MAX_CREATE_ATTEMPTS = 5;
 +    private static final long CREATE_RETRY_DELAY_MS = 1000;
 +
++    private static final String GAMESPACE_PACKAGE = "com.crdroid.gamespace";
 +    private static final String ACTION_GAMESPACE_STATE_CHANGED =
 +            "com.crdroid.gamespace.action.THREE_FINGER_STATE_CHANGED";
++    private static final String PERMISSION_GAMESPACE_STATE =
++            android.Manifest.permission.MONITOR_INPUT;
 +    private static final ComponentName GAMESPACE_STATE_SERVICE = new ComponentName(
-+            "com.crdroid.gamespace",
++            GAMESPACE_PACKAGE,
 +            "com.crdroid.gamespace.gamebar.ThreeFingerStateService");
 +    private static final int MSG_QUERY = 1;
 +    private static final int MSG_STATE = 2;
@@ -197,13 +203,14 @@ index 000000000000..455994cb0b73
 +
 +    private final Context mContext;
 +    private final Callbacks mCallbacks;
-+    private final Handler mHandler;
 +    private final DisplayManager mDisplayManager;
++    private final Object mThreadLock = new Object();
 +    private final Runnable mCreateMonitorRunnable = this::createMonitor;
 +
 +    private final float[] mInitMotionY = new float[3];
 +    private final int[] mPointerIds = new int[3];
 +
++    private Handler mHandler;
 +    private float mDensity;
 +    private int mThreshold;
 +    private int mThreeGestureThreshold;
@@ -218,20 +225,33 @@ index 000000000000..455994cb0b73
 +    private boolean mLoggedCreate;
 +    private boolean mSuppressed;
 +    private boolean mGameSpaceReceiverRegistered;
++    private boolean mScreenOffReceiverRegistered;
 +    private boolean mGameSpaceBound;
++    private boolean mGameSpaceBindFailed;
++    private int mGameSpaceUid = Process.INVALID_UID;
 +    private Messenger mGameSpaceService;
 +    private Messenger mGameSpaceReplyMessenger;
 +
 +    private final BroadcastReceiver mGameSpaceReceiver = new BroadcastReceiver() {
 +        @Override
 +        public void onReceive(Context context, Intent intent) {
-+            if (intent == null) {
++            if (intent == null || !ACTION_GAMESPACE_STATE_CHANGED.equals(intent.getAction())) {
 +                return;
 +            }
-+            final String action = intent.getAction();
-+            if (ACTION_GAMESPACE_STATE_CHANGED.equals(action)) {
-+                queryGameSpaceState();
-+            } else if (Intent.ACTION_SCREEN_OFF.equals(action)) {
++            final int sentUid = getSentFromUid();
++            if (sentUid != Process.INVALID_UID && !isTrustedGameSpaceUid(sentUid)) {
++                Slog.w(TAG, "Ignoring three-finger state broadcast from untrusted uid=" + sentUid);
++                return;
++            }
++            mGameSpaceBindFailed = false;
++            queryGameSpaceState();
++        }
++    };
++
++    private final BroadcastReceiver mScreenOffReceiver = new BroadcastReceiver() {
++        @Override
++        public void onReceive(Context context, Intent intent) {
++            if (intent != null && Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
 +                resetGameSpaceSuppression();
 +            }
 +        }
@@ -240,10 +260,14 @@ index 000000000000..455994cb0b73
 +    private final ServiceConnection mGameSpaceConnection = new ServiceConnection() {
 +        @Override
 +        public void onServiceConnected(ComponentName name, IBinder service) {
++            mGameSpaceBindFailed = false;
 +            mGameSpaceService = new Messenger(service);
 +            sendGameSpaceQuery();
 +        }
 +
++        // Fail-open on GameSpace crash/disconnect so the user is never stuck with
++        // 3-finger screenshots permanently suppressed outside a game; GameSpace
++        // re-broadcasts or refresh() re-queries once the service is back.
 +        @Override
 +        public void onServiceDisconnected(ComponentName name) {
 +            resetGameSpaceSuppression();
@@ -282,19 +306,39 @@ index 000000000000..455994cb0b73
 +        mContext = context;
 +        mDisplayManager = context.getSystemService(DisplayManager.class);
 +        setMetrics(mContext.getResources().getDisplayMetrics());
++    }
 +
-+        ServiceThread thread = new ServiceThread(TAG,
-+                Process.THREAD_PRIORITY_DISPLAY, false /* allowIo */);
-+        thread.start();
-+        mHandler = new Handler(thread.getLooper());
++    private Handler ensureHandler() {
++        synchronized (mThreadLock) {
++            if (mHandler == null) {
++                ServiceThread thread = new ServiceThread(TAG,
++                        Process.THREAD_PRIORITY_DISPLAY, false /* allowIo */);
++                thread.start();
++                mHandler = new Handler(thread.getLooper());
++            }
++            return mHandler;
++        }
 +    }
 +
 +    public void setEnabled(boolean enabled) {
-+        mHandler.post(() -> setEnabledInternal(enabled));
++        final Handler handler;
++        synchronized (mThreadLock) {
++            if (!enabled && mHandler == null) {
++                return;
++            }
++            handler = ensureHandler();
++        }
++        handler.post(() -> setEnabledInternal(enabled));
 +    }
 +
 +    public void refresh() {
-+        mHandler.post(this::refreshInternal);
++        final Handler handler;
++        synchronized (mThreadLock) {
++            handler = mHandler;
++        }
++        if (handler != null) {
++            handler.post(this::refreshInternal);
++        }
 +    }
 +
 +    private void setEnabledInternal(boolean enabled) {
@@ -308,13 +352,15 @@ index 000000000000..455994cb0b73
 +        if (enabled) {
 +            // Log the first successful creation; silent recreations on wake up are not logged.
 +            mLoggedCreate = false;
++            mGameSpaceBindFailed = false;
 +            registerDisplayListener();
-+            registerGameSpaceReceiver();
++            registerReceivers();
 +            createMonitor();
 +            queryGameSpaceState();
 +        } else {
-+            unregisterGameSpaceReceiver();
++            unregisterReceivers();
 +            unbindGameSpace();
++            mGameSpaceBindFailed = false;
 +            mSuppressed = false;
 +            unregisterDisplayListener();
 +            disposeMonitor();
@@ -407,27 +453,80 @@ index 000000000000..455994cb0b73
 +        mDisplayListenerRegistered = false;
 +    }
 +
-+    private void registerGameSpaceReceiver() {
-+        if (mGameSpaceReceiverRegistered) {
-+            return;
++    private void registerReceivers() {
++        if (!mGameSpaceReceiverRegistered) {
++            mContext.registerReceiverForAllUsers(
++                    mGameSpaceReceiver,
++                    new IntentFilter(ACTION_GAMESPACE_STATE_CHANGED),
++                    PERMISSION_GAMESPACE_STATE,
++                    mHandler,
++                    Context.RECEIVER_EXPORTED);
++            mGameSpaceReceiverRegistered = true;
 +        }
-+        final IntentFilter filter = new IntentFilter();
-+        filter.addAction(ACTION_GAMESPACE_STATE_CHANGED);
-+        filter.addAction(Intent.ACTION_SCREEN_OFF);
-+        mContext.registerReceiverForAllUsers(
-+                mGameSpaceReceiver, filter, null, mHandler, Context.RECEIVER_EXPORTED);
-+        mGameSpaceReceiverRegistered = true;
++        if (!mScreenOffReceiverRegistered) {
++            mContext.registerReceiverForAllUsers(
++                    mScreenOffReceiver,
++                    new IntentFilter(Intent.ACTION_SCREEN_OFF),
++                    null,
++                    mHandler,
++                    Context.RECEIVER_NOT_EXPORTED);
++            mScreenOffReceiverRegistered = true;
++        }
 +    }
 +
-+    private void unregisterGameSpaceReceiver() {
-+        if (!mGameSpaceReceiverRegistered) {
-+            return;
++    private void unregisterReceivers() {
++        if (mGameSpaceReceiverRegistered) {
++            try {
++                mContext.unregisterReceiver(mGameSpaceReceiver);
++            } catch (IllegalArgumentException ignored) {
++            }
++            mGameSpaceReceiverRegistered = false;
++        }
++        if (mScreenOffReceiverRegistered) {
++            try {
++                mContext.unregisterReceiver(mScreenOffReceiver);
++            } catch (IllegalArgumentException ignored) {
++            }
++            mScreenOffReceiverRegistered = false;
++        }
++    }
++
++    private boolean resolveTrustedGameSpace() {
++        final PackageManager pm = mContext.getPackageManager();
++        if (pm == null) {
++            mGameSpaceUid = Process.INVALID_UID;
++            return false;
 +        }
 +        try {
-+            mContext.unregisterReceiver(mGameSpaceReceiver);
-+        } catch (IllegalArgumentException ignored) {
++            final int userId = ActivityManager.getCurrentUser();
++            final ApplicationInfo ai = pm.getApplicationInfoAsUser(GAMESPACE_PACKAGE, 0, userId);
++            final boolean isSystem = (ai.flags & (ApplicationInfo.FLAG_SYSTEM
++                    | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
++            final boolean platformSigned =
++                    pm.checkSignatures("android", GAMESPACE_PACKAGE)
++                            == PackageManager.SIGNATURE_MATCH;
++            if (!isSystem || !platformSigned) {
++                Slog.w(TAG, "Refusing untrusted GameSpace package: isSystem=" + isSystem
++                        + " platformSigned=" + platformSigned);
++                mGameSpaceUid = Process.INVALID_UID;
++                return false;
++            }
++            mGameSpaceUid = ai.uid;
++            return true;
++        } catch (PackageManager.NameNotFoundException e) {
++            mGameSpaceUid = Process.INVALID_UID;
++            return false;
 +        }
-+        mGameSpaceReceiverRegistered = false;
++    }
++
++    private boolean isTrustedGameSpaceUid(int uid) {
++        if (uid == Process.INVALID_UID) {
++            return false;
++        }
++        if (mGameSpaceUid == Process.INVALID_UID && !resolveTrustedGameSpace()) {
++            return false;
++        }
++        return UserHandle.getAppId(uid) == UserHandle.getAppId(mGameSpaceUid);
 +    }
 +
 +    private void queryGameSpaceState() {
@@ -438,7 +537,12 @@ index 000000000000..455994cb0b73
 +            sendGameSpaceQuery();
 +            return;
 +        }
-+        if (mGameSpaceBound) {
++        if (mGameSpaceBound || mGameSpaceBindFailed) {
++            return;
++        }
++        if (!resolveTrustedGameSpace()) {
++            mGameSpaceBindFailed = true;
++            setSuppressedInternal(false);
 +            return;
 +        }
 +        try {
@@ -447,11 +551,17 @@ index 000000000000..455994cb0b73
 +                    intent, mGameSpaceConnection, Context.BIND_AUTO_CREATE,
 +                    mHandler, UserHandle.CURRENT);
 +            if (!mGameSpaceBound) {
++                try {
++                    mContext.unbindService(mGameSpaceConnection);
++                } catch (IllegalArgumentException ignored) {
++                }
++                mGameSpaceBindFailed = true;
 +                setSuppressedInternal(false);
 +            }
 +        } catch (SecurityException e) {
 +            Slog.w(TAG, "Unable to bind GameSpace three-finger state service", e);
 +            mGameSpaceBound = false;
++            mGameSpaceBindFailed = true;
 +            setSuppressedInternal(false);
 +        }
 +    }
@@ -463,6 +573,11 @@ index 000000000000..455994cb0b73
 +        if (mGameSpaceReplyMessenger == null) {
 +            mGameSpaceReplyMessenger = new Messenger(new Handler(mHandler.getLooper(), msg -> {
 +                if (msg.what == MSG_STATE && msg.getData() != null) {
++                    if (!isTrustedGameSpaceUid(msg.sendingUid)) {
++                        Slog.w(TAG, "Ignoring three-finger state from untrusted uid="
++                                + msg.sendingUid);
++                        return true;
++                    }
 +                    setSuppressedInternal(msg.getData().getBoolean(KEY_SUPPRESSED, false));
 +                }
 +                return true;
@@ -574,23 +689,22 @@ index 000000000000..455994cb0b73
 +            return;
 +        }
 +        mThreeGestureState = state;
-+        if (state == THREE_GESTURE_STATE_DETECTING && mInputMonitor != null) {
-+            mInputMonitor.pilferPointers();
-+        }
 +    }
 +
 +    private boolean checkIsStartThreeGesture(MotionEvent event) {
 +        if (event.getEventTime() - event.getDownTime() > 500) {
 +            return false;
 +        }
++        int height = mScreenHeight;
++        int width = mScreenWidth;
 +        float minX = Float.MAX_VALUE;
-+        float maxX = -Float.MAX_VALUE;
++        float maxX = Float.MIN_VALUE;
 +        float minY = Float.MAX_VALUE;
-+        float maxY = -Float.MAX_VALUE;
++        float maxY = Float.MIN_VALUE;
 +        for (int i = 0; i < event.getPointerCount(); i++) {
 +            float x = event.getX(i);
 +            float y = event.getY(i);
-+            if (y > ((float) (mScreenHeight - mThreshold))) {
++            if (y > ((float) (height - mThreshold))) {
 +                return false;
 +            }
 +            maxX = Math.max(maxX, x);
@@ -599,12 +713,12 @@ index 000000000000..455994cb0b73
 +            minY = Math.min(minY, y);
 +        }
 +        if (maxY - minY <= mDensity * 150.0f) {
-+            return maxX - minX <= ((float) Math.min(mScreenWidth, mScreenHeight));
++            return maxX - minX <= ((float) Math.min(width, height));
 +        }
 +        return false;
 +    }
 +
-+    interface Callbacks {
++    public interface Callbacks {
 +        void onSwipeThreeFingers();
 +    }
 +}

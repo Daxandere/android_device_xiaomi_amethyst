@@ -1,4 +1,4 @@
-From a4423f282a5d64db2341652648bfed63a4e8b34e Mon Sep 17 00:00:00 2001
+From 78b980692696cd7cec2bbef7ee91066585e335e6 Mon Sep 17 00:00:00 2001
 From: Daxandere <daxandere@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 17:18:55 +0000
 Subject: [PATCH 7/8] amethyst: SystemUI: Add ambient Edge Light notification
@@ -12,8 +12,8 @@ Change-Id: I297d9ec39bad1be7d3f36b991d02beaf23e05c20
  .../keyguard/KeyguardUpdateMonitor.java       |   5 +
  .../systemui/dagger/SysUIComponent.java       |   4 +
  .../edgelight/EdgeLightSettingsRepository.kt  | 112 +++
- .../systemui/edgelight/EdgeLightView.kt       | 701 ++++++++++++++++++
- .../edgelight/EdgeLightViewController.kt      | 220 ++++++
+ .../systemui/edgelight/EdgeLightView.kt       | 708 ++++++++++++++++++
+ .../edgelight/EdgeLightViewController.kt      | 223 ++++++
  .../NotificationPanelViewController.java      |   3 +
  .../shade/QuickSettingsControllerImpl.java    |   2 +
  .../statusbar/NotificationListener.java       |   5 +
@@ -24,7 +24,7 @@ Change-Id: I297d9ec39bad1be7d3f36b991d02beaf23e05c20
  .../com/android/systemui/util/ScrimUtils.kt   | 234 ++++++
  .../systemui/util/WeakListenerManager.kt      | 104 +++
  .../phone/CentralSurfacesImplTest.java        |   4 +-
- 18 files changed, 1515 insertions(+), 2 deletions(-)
+ 18 files changed, 1525 insertions(+), 2 deletions(-)
  create mode 100644 packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightSettingsRepository.kt
  create mode 100644 packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightView.kt
  create mode 100644 packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightViewController.kt
@@ -187,7 +187,7 @@ index e4a015eb80b5..027dadf7db9c 100644
  }
 diff --git a/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightSettingsRepository.kt b/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightSettingsRepository.kt
 new file mode 100644
-index 000000000000..73272a2aad5a
+index 000000000000..958fef355735
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightSettingsRepository.kt
 @@ -0,0 +1,112 @@
@@ -256,11 +256,11 @@ index 000000000000..73272a2aad5a
 +
 +        val pulsesClamped = pulses.coerceIn(1, 5)
 +        val widthClamped = width.coerceIn(2, 32)
-+        EdgeLightSettings(enabled == 1, mode, color, pulsesClamped, widthClamped, style, effect)
++        EdgeLightSettings(enabled != 0, mode, color, pulsesClamped, widthClamped, style, effect)
 +    }.distinctUntilChanged()
 +
 +    fun currentSettings(): EdgeLightSettings = EdgeLightSettings(
-+        isEnabled = Settings.System.getIntForUser(resolver, SETTING_ENABLED, 0, UserHandle.USER_CURRENT) == 1,
++        isEnabled = Settings.System.getIntForUser(resolver, SETTING_ENABLED, 0, UserHandle.USER_CURRENT) != 0,
 +        colorMode = Settings.System.getStringForUser(resolver, SETTING_COLOR_MODE, UserHandle.USER_CURRENT) ?: "accent",
 +        customColor = Settings.System.getIntForUser(resolver, SETTING_CUSTOM_COLOR, DEFAULT_CUSTOM_COLOR, UserHandle.USER_CURRENT),
 +        pulseCount = Settings.System.getIntForUser(resolver, SETTING_PULSE_COUNT, 3, UserHandle.USER_CURRENT),
@@ -305,10 +305,10 @@ index 000000000000..73272a2aad5a
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightView.kt b/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightView.kt
 new file mode 100644
-index 000000000000..9f8e75a7a4f4
+index 000000000000..f3177966f1bc
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightView.kt
-@@ -0,0 +1,701 @@
+@@ -0,0 +1,708 @@
 +/*
 + * Copyright (C) 2025 The AxionAOSP Project
 + *
@@ -331,6 +331,7 @@ index 000000000000..9f8e75a7a4f4
 +import android.animation.ValueAnimator
 +import android.content.Context
 +import android.graphics.Canvas
++import android.graphics.Color
 +import android.graphics.LinearGradient
 +import android.graphics.Matrix
 +import android.graphics.Paint
@@ -406,6 +407,7 @@ index 000000000000..9f8e75a7a4f4
 +    private var pathLength: Float = 0f
 +
 +    private var useRainbowGradient = false
++    private var baseColorAlpha: Int = 255
 +
 +    var visible: Boolean
 +        get() = isVisible
@@ -414,17 +416,23 @@ index 000000000000..9f8e75a7a4f4
 +    var paintColor: Int
 +        get() = edgePaint.color
 +        set(value) {
-+            if (value != COLOR_RAINBOW) {
-+                useRainbowGradient = false
-+                edgePaint.shader = null
-+                edgePaint.color = value
-+                edgePaint.alpha = 255
-+            } else {
-+                useRainbowGradient = true
-+                updateRainbowGradient()
-+            }
-+            invalidate()
++            setColor(value, rainbow = false)
 +        }
++
++    fun setColor(color: Int, rainbow: Boolean) {
++        if (!rainbow) {
++            useRainbowGradient = false
++            edgePaint.shader = null
++            edgePaint.color = color
++            baseColorAlpha = Color.alpha(color)
++        } else {
++            useRainbowGradient = true
++            baseColorAlpha = 255
++            edgePaint.alpha = baseColorAlpha
++            updateRainbowGradient()
++        }
++        invalidate()
++    }
 +
 +    var pulseRunning: Boolean
 +        get() = pulseAnimator?.isRunning == true
@@ -546,7 +554,7 @@ index 000000000000..9f8e75a7a4f4
 +            EFFECT_CHASE -> drawChaseEffect(canvas)
 +            EFFECT_COMET -> drawCometEffect(canvas)
 +            else -> {
-+                edgePaint.alpha = 255
++                edgePaint.alpha = baseColorAlpha
 +                edgePaint.maskFilter = null
 +                canvas.drawLine(halfStroke, 0f, halfStroke, height.toFloat(), edgePaint)
 +                canvas.drawLine(width - halfStroke, 0f, width - halfStroke, height.toFloat(), edgePaint)
@@ -583,7 +591,7 @@ index 000000000000..9f8e75a7a4f4
 +            EFFECT_CHASE -> drawChaseEffectRounded(canvas)
 +            EFFECT_COMET -> drawCometEffectRounded(canvas)
 +            else -> {
-+                edgePaint.alpha = 255
++                edgePaint.alpha = baseColorAlpha
 +                edgePaint.maskFilter = null
 +                canvas.drawPath(roundedPath, edgePaint)
 +            }
@@ -594,7 +602,7 @@ index 000000000000..9f8e75a7a4f4
 +        val cycle = sin(effectProgress * 2 * PI).toFloat()
 +        val normalizedCycle = (cycle + 1f) / 2f
 +
-+        edgePaint.alpha = (155 + (normalizedCycle * 100)).toInt().coerceIn(0, 255)
++        edgePaint.alpha = ((155 + (normalizedCycle * 100)) * (baseColorAlpha / 255f)).toInt().coerceIn(0, 255)
 +        edgePaint.strokeWidth = (userStrokeWidth * resources.displayMetrics.density) * (0.7f + normalizedCycle * 0.6f)
 +        edgePaint.maskFilter = null
 +    }
@@ -604,7 +612,7 @@ index 000000000000..9f8e75a7a4f4
 +        val segments = 50
 +        val waveHeight = width * 0.05f
 +
-+        edgePaint.alpha = 255
++        edgePaint.alpha = baseColorAlpha
 +        edgePaint.maskFilter = null
 +
 +        for (i in 0 until segments) {
@@ -627,7 +635,7 @@ index 000000000000..9f8e75a7a4f4
 +    }
 +
 +    private fun drawWaveEffectRounded(canvas: Canvas) {
-+        edgePaint.alpha = 255
++        edgePaint.alpha = baseColorAlpha
 +        edgePaint.maskFilter = null
 +
 +        val measure = pathMeasure.apply { setPath(roundedPath, false) }
@@ -657,7 +665,7 @@ index 000000000000..9f8e75a7a4f4
 +
 +    private fun drawSparkleEffect(canvas: Canvas) {
 +        val halfStroke = edgePaint.strokeWidth / 2
-+        edgePaint.alpha = 100
++        edgePaint.alpha = (100 * baseColorAlpha) / 255
 +        edgePaint.maskFilter = null
 +
 +        canvas.drawLine(halfStroke, 0f, halfStroke, height.toFloat(), edgePaint)
@@ -690,7 +698,7 @@ index 000000000000..9f8e75a7a4f4
 +    }
 +
 +    private fun drawSparkleEffectRounded(canvas: Canvas) {
-+        edgePaint.alpha = 100
++        edgePaint.alpha = (100 * baseColorAlpha) / 255
 +        edgePaint.maskFilter = null
 +        canvas.drawPath(roundedPath, edgePaint)
 +
@@ -731,7 +739,7 @@ index 000000000000..9f8e75a7a4f4
 +        val segmentLength = height * 0.15f
 +        val numChasers = 3
 +
-+        edgePaint.alpha = 50
++        edgePaint.alpha = (50 * baseColorAlpha) / 255
 +        edgePaint.maskFilter = null
 +        canvas.drawLine(halfStroke, 0f, halfStroke, height.toFloat(), edgePaint)
 +        canvas.drawLine(width - halfStroke, 0f, width - halfStroke, height.toFloat(), edgePaint)
@@ -768,7 +776,7 @@ index 000000000000..9f8e75a7a4f4
 +    }
 +
 +    private fun drawChaseEffectRounded(canvas: Canvas) {
-+        edgePaint.alpha = 50
++        edgePaint.alpha = (50 * baseColorAlpha) / 255
 +        edgePaint.maskFilter = null
 +        canvas.drawPath(roundedPath, edgePaint)
 +
@@ -796,7 +804,7 @@ index 000000000000..9f8e75a7a4f4
 +        val halfStroke = edgePaint.strokeWidth / 2
 +        val tailLength = height * 0.25f
 +
-+        edgePaint.alpha = 30
++        edgePaint.alpha = (30 * baseColorAlpha) / 255
 +        edgePaint.maskFilter = null
 +        canvas.drawLine(halfStroke, 0f, halfStroke, height.toFloat(), edgePaint)
 +        canvas.drawLine(width - halfStroke, 0f, width - halfStroke, height.toFloat(), edgePaint)
@@ -831,7 +839,7 @@ index 000000000000..9f8e75a7a4f4
 +    }
 +
 +    private fun drawCometEffectRounded(canvas: Canvas) {
-+        edgePaint.alpha = 30
++        edgePaint.alpha = (30 * baseColorAlpha) / 255
 +        edgePaint.maskFilter = null
 +        canvas.drawPath(roundedPath, edgePaint)
 +
@@ -995,7 +1003,6 @@ index 000000000000..9f8e75a7a4f4
 +    companion object {
 +        const val STYLE_DEFAULT = "default"
 +        const val STYLE_ROUNDED = "rounded"
-+        const val COLOR_RAINBOW = -1
 +        const val EFFECT_NONE = "none"
 +        const val EFFECT_BREATHING = "breathing"
 +        const val EFFECT_WAVE = "wave"
@@ -1012,10 +1019,10 @@ index 000000000000..9f8e75a7a4f4
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightViewController.kt b/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightViewController.kt
 new file mode 100644
-index 000000000000..9dd6c530e645
+index 000000000000..752076140232
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/edgelight/EdgeLightViewController.kt
-@@ -0,0 +1,220 @@
+@@ -0,0 +1,223 @@
 +/*
 + * Copyright (C) 2025 The AxionAOSP Project
 + *
@@ -1077,7 +1084,7 @@ index 000000000000..9dd6c530e645
 +    private var lastNotificationText: CharSequence? = null
 +    private var lastNotificationTime: Long = 0L
 +    private val deduplicationWindowMs = 3000L
-+    private var lastNotifColor: Int = Color.TRANSPARENT
++    private var lastNotifColor: Int = Utils.getColorAccentDefaultColor(context)
 +
 +    init {
 +        INSTANCE = this
@@ -1093,16 +1100,18 @@ index 000000000000..9dd6c530e645
 +
 +    fun getEdgeLightView(): FrameLayout = edgeLightView
 +
-+    private fun getColor(): Int =
-+        when (currentSettings.colorMode) {
-+            COLOR_MODE_ACCENT -> Utils.getColorAccentDefaultColor(context)
++    private fun getColor(): Int {
++        val accent = Utils.getColorAccentDefaultColor(context)
++        val color = when (currentSettings.colorMode) {
++            COLOR_MODE_ACCENT -> accent
 +            COLOR_MODE_CUSTOM -> currentSettings.customColor
 +            COLOR_MODE_WALLPAPER -> wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
-+                    ?.primaryColor?.toArgb() ?: Utils.getColorAccentDefaultColor(context)
++                    ?.primaryColor?.toArgb() ?: accent
 +            COLOR_MODE_NOTIFICATION -> lastNotifColor
-+            COLOR_MODE_RAINBOW -> EdgeLightView.COLOR_RAINBOW
-+            else -> Utils.getColorAccentDefaultColor(context)
++            else -> accent
 +        }
++        return if (Color.alpha(color) == 0) accent else color
++    }
 +
 +    private fun registerNotificationHandler() {
 +        if (!isListenerRegistered) {
@@ -1126,7 +1135,8 @@ index 000000000000..9dd6c530e645
 +            return
 +        }
 +        if (keyguardShowing) registerNotificationHandler()
-+        edgeLightView.paintColor = getColor()
++        val isRainbow = currentSettings.colorMode == COLOR_MODE_RAINBOW
++        edgeLightView.setColor(getColor(), isRainbow)
 +        edgeLightView.userPulseCount = currentSettings.pulseCount
 +        edgeLightView.userStrokeWidth = currentSettings.strokeWidth
 +        edgeLightView.edgeStyle = currentSettings.edgeStyle
@@ -1159,7 +1169,7 @@ index 000000000000..9dd6c530e645
 +            ContrastColorUtil.isColorDark(notifColor) -> accent
 +            else -> notifColor
 +        }
-+        edgeLightView.paintColor = lastNotifColor
++        edgeLightView.setColor(lastNotifColor, rainbow = false)
 +    }
 +
 +    override fun onDozingChanged(dozing: Boolean) {

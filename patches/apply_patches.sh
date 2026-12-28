@@ -6,25 +6,30 @@
 #   SKIP_OPTIONAL=1 ./apply_patches.sh
 #
 # Resuelve la raiz del arbol desde la ubicacion de este script
-# (device/xiaomi/amethyst/patches -> raiz de los24) y aplica con
-# `git am --3way`:
-#   patches/frameworks_base/*.patch -> frameworks/base
-#   patches/packages_apps_ThemePicker/*.patch -> packages/apps/ThemePicker
-#   patches/system_sepolicy/*.patch -> system/sepolicy
+# (device/xiaomi/amethyst/patches -> raiz de los24) y aplica en orden
+# con `git am --3way` (saltando de forma idempotente parches ya aplicados):
+#   patches/frameworks_base/0001..0008-*.patch -> frameworks/base
+#   patches/packages_apps_ThemePicker/*.patch   -> packages/apps/ThemePicker
+#   patches/system_sepolicy/*.patch             -> system/sepolicy
+#   patches/packages_apps_GameSpace/*.patch     -> packages/apps/GameSpace
 #
-# Obligatorios:
-#   frameworks_base/0001-* (backend de native spoof)
-#   frameworks_base/0002-* (SystemUI QS a 90 Hz con MediaDataManager y blur)
-#   frameworks_base/0005-* (tono Monet del reloj con el fondo del lockscreen)
-#   packages_apps_ThemePicker/* (tono Monet automatico en la vista previa)
-#   system_sepolicy/*      (registro de spoof_manager_service)
+# Orden en frameworks/base (0001..0008):
+#   0001-* : backend de native spoof (MANAGE_NATIVE_SPOOF) [obligatorio]
+#   0002-* : SystemUI QS a 90 Hz con MediaDataManager y blur [obligatorio]
+#   0003-* : ocultar fecha duplicada en DIGITAL_CLOCK_WEATHER [opcional]
+#   0004-* : animaciones de apagado ElectronBeam y fix EGL [opcional]
+#   0005-* : tono Monet del reloj con el fondo del lockscreen [obligatorio]
+#   0006-* : gesto de captura con 3 dedos + supresion GameSpace [obligatorio]
+#   0007-* : ambient Edge Light notification overlay [obligatorio]
+#   0008-* : SystemUI puente broadcast screenrecord para GameSpace [obligatorio]
 #
-# Opcionales (se omiten con --skip-optional o SKIP_OPTIONAL=1):
-#   frameworks_base/0003-* (ocultar fecha duplicada en DIGITAL_CLOCK_WEATHER)
-#   frameworks_base/0004-* (animaciones de apagado ElectronBeam y fix EGL)
+# Nota: 0006 y 0007 modifican Settings.java en orden secuencial, por lo que
+# deben aplicarse siempre en orden numerico (0001 -> 0008).
 #
 # Antes de cada `git am` se comprueba que el repositorio destino este limpio
 # (sin cambios en indice ni en working tree); si no lo esta, se aborta.
+# Si existen parches en patches/packages_apps_GameSpace y falta el repo
+# packages/apps/GameSpace, se aborta con error.
 # Este script no compila, no hace push y no toca ningun dispositivo.
 
 set -euo pipefail
@@ -43,8 +48,12 @@ Uso: apply_patches.sh [--skip-optional] [--help]
                     Tambien se puede usar SKIP_OPTIONAL=1.
   --help            Muestra esta ayuda.
 
-Siempre aplica 0001, 0002 y 0005 de frameworks_base, los parches de
-packages_apps_ThemePicker y el parche de system_sepolicy.
+Aplica en orden:
+  - frameworks_base: 0001, 0002, [0003, 0004], 0005, 0006 (3-finger +
+    supresion GameSpace), 0007 (Edge Light) y 0008 (puente screenrecord).
+  - packages_apps_ThemePicker/*.patch
+  - system_sepolicy/*.patch
+  - packages_apps_GameSpace/*.patch (requiere checkout packages/apps/GameSpace).
 EOF
 }
 
@@ -116,6 +125,10 @@ if [ "${#sepolicy_patches[@]}" -eq 0 ]; then
   echo "ERROR: no hay parches .patch en $SEPOLICY_PATCH_DIR" >&2
   exit 1
 fi
+if [ "${#gamespace_patches[@]}" -gt 0 ] && ! git -C "$GAMESPACE_REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "ERROR: existen parches en $GAMESPACE_PATCH_DIR pero falta el repositorio Git: $GAMESPACE_REPO" >&2
+  exit 1
+fi
 
 require_clean() {
   local repo="$1"
@@ -133,6 +146,34 @@ require_clean() {
   fi
 }
 
+patch_subject() {
+  local patch="$1"
+  local info_tmp
+  info_tmp="$(mktemp)"
+  git mailinfo "$info_tmp" /dev/null < "$patch" 2>/dev/null | sed -n 's/^Subject: //p' | head -n 1
+  rm -f "$info_tmp"
+}
+
+is_patch_applied() {
+  local repo="$1"
+  local patch="$2"
+  local subject change_id log_subjects log_bodies
+  if git -C "$repo" apply --check -R "$patch" >/dev/null 2>&1; then
+    return 0
+  fi
+  log_bodies="$(git -C "$repo" log -n 40 --format='%B')"
+  change_id="$(sed -n 's/^Change-Id: //p' "$patch" | head -n 1)"
+  if [ -n "$change_id" ] && grep -Fq "Change-Id: $change_id" <<<"$log_bodies"; then
+    return 0
+  fi
+  log_subjects="$(git -C "$repo" log -n 40 --format='%s')"
+  subject="$(patch_subject "$patch")"
+  if [ -n "$subject" ] && grep -Fxq "$subject" <<<"$log_subjects"; then
+    return 0
+  fi
+  return 1
+}
+
 apply_one() {
   local repo="$1"
   local patch="$2"
@@ -141,6 +182,10 @@ apply_one() {
     return 1
   fi
   require_clean "$repo" || return 1
+  if is_patch_applied "$repo" "$patch"; then
+    echo "==> [${repo#"$TREE_ROOT"/}] ya aplicado, omitiendo $(basename "$patch")"
+    return 0
+  fi
   echo "==> [${repo#"$TREE_ROOT"/}] git am --3way $(basename "$patch")"
   if ! git -C "$repo" am --3way "$patch"; then
     echo "ERROR: fallo git am con $patch" >&2
@@ -149,7 +194,7 @@ apply_one() {
   fi
 }
 
-# frameworks/base: 0001, 0002 y 0005 siempre; 0003 y 0004 solo sin --skip-optional.
+# frameworks/base: 0001..0008 en orden (0003 y 0004 son opcionales).
 for patch in "${fwb_patches[@]}"; do
   base="$(basename "$patch")"
   if [ "$SKIP_OPTIONAL" = "1" ]; then
@@ -173,13 +218,11 @@ for patch in "${sepolicy_patches[@]}"; do
   apply_one "$SEPOLICY_REPO" "$patch"
 done
 
-# packages/apps/GameSpace: opcional segun presencia del checkout.
-if [ -d "$GAMESPACE_REPO/.git" ] && [ "${#gamespace_patches[@]}" -gt 0 ]; then
+# packages/apps/GameSpace: obligatorio si existen parches en patches/packages_apps_GameSpace.
+if [ "${#gamespace_patches[@]}" -gt 0 ]; then
   for patch in "${gamespace_patches[@]}"; do
     apply_one "$GAMESPACE_REPO" "$patch"
   done
-elif [ "${#gamespace_patches[@]}" -gt 0 ]; then
-  echo "--> Omitido: packages/apps/GameSpace no esta inicializado como repo Git"
 fi
 
 echo "OK: parches aplicados correctamente."
