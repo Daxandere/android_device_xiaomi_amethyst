@@ -1,0 +1,2 @@
+# Allow LMOFreeform / GameSpace (system_app) to find lmo_freeform_service
+allow system_app lmo_freeform_service:service_manager find;
