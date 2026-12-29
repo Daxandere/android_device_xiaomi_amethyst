@@ -104,9 +104,9 @@
 
     <!-- Gestures & Edge Light -->
     <string name="display_extras_title">Gestos y luz de bordes</string>
-    <string name="display_extras_summary">Captura con tres dedos e iluminación de bordes</string>
+    <string name="display_extras_summary">Captura con tres dedos, luz de bordes y Dynamic Bar</string>
     <string name="display_extras_summary_none">Desactivado</string>
-    <string name="display_extras_footer">La captura con tres dedos se activa deslizando tres dedos hacia abajo. La luz de bordes ilumina los laterales al recibir una notificación con la pantalla ambiente activa.</string>
+    <string name="display_extras_footer">La captura con tres dedos se activa deslizando tres dedos hacia abajo. La luz de bordes ilumina los laterales al recibir una notificación con la pantalla ambiente activa. Dynamic Bar muestra eventos activos y multimedia en una píldora en la barra de estado o isla centrada.</string>
     <string name="gestures_category_title">Gestos</string>
     <string name="three_finger_screenshot_title">Captura con 3 dedos</string>
     <string name="three_finger_screenshot_summary">Desliza tres dedos hacia abajo para hacer una captura de pantalla</string>
@@ -131,4 +131,11 @@
         <item>Ámbar</item>
         <item>Rojo</item>
     </string-array>
+
+    <!-- Dynamic Bar -->
+    <string name="dynamic_bar_category_title">Dynamic Bar</string>
+    <string name="dynamic_bar_title">Dynamic Bar</string>
+    <string name="dynamic_bar_summary">Muestra píldoras interactivas de actividad en la barra de estado y pantalla de bloqueo</string>
+    <string name="dynamic_bar_center_island_title">Isla centrada</string>
+    <string name="dynamic_bar_center_island_summary">Ancla la Dynamic Bar alrededor del recorte de la cámara frontal en lugar de la barra de estado</string>
 </resources>

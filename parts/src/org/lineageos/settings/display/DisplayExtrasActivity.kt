@@ -61,6 +61,10 @@ class DisplayExtrasActivity : ComponentActivity() {
             val context = LocalContext.current
             var threeFingerEnabled by remember { mutableStateOf(isThreeFingerEnabled(context)) }
             var edgeLightEnabled by remember { mutableStateOf(isEdgeLightEnabled(context)) }
+            var dynamicBarEnabled by remember { mutableStateOf(isDynamicBarEnabled(context)) }
+            var dynamicBarCenterIsland by remember {
+                mutableStateOf(isDynamicBarCenterIsland(context))
+            }
             var colorMode by remember { mutableStateOf(getEdgeLightColorMode(context)) }
             var customColor by remember { mutableIntStateOf(getEdgeLightCustomColor(context)) }
             var showColorModeDialog by remember { mutableStateOf(false) }
@@ -138,6 +142,32 @@ class DisplayExtrasActivity : ComponentActivity() {
                                         },
                                     )
                                 }
+                            }
+                        }
+
+                        ExpressiveGroup(title = stringResource(R.string.dynamic_bar_category_title)) {
+                            item {
+                                ExpressiveSwitchRow(
+                                    titleText = stringResource(R.string.dynamic_bar_title),
+                                    summaryText = stringResource(R.string.dynamic_bar_summary),
+                                    isChecked = dynamicBarEnabled,
+                                    onChange = { enabled ->
+                                        dynamicBarEnabled = enabled
+                                        setDynamicBarEnabled(context, enabled)
+                                    },
+                                )
+                            }
+                            item {
+                                ExpressiveSwitchRow(
+                                    titleText = stringResource(R.string.dynamic_bar_center_island_title),
+                                    summaryText = stringResource(R.string.dynamic_bar_center_island_summary),
+                                    isChecked = dynamicBarCenterIsland,
+                                    isEnabled = dynamicBarEnabled,
+                                    onChange = { enabled ->
+                                        dynamicBarCenterIsland = enabled
+                                        setDynamicBarCenterIsland(context, enabled)
+                                    },
+                                )
                             }
                         }
 
@@ -243,6 +273,8 @@ class DisplayExtrasActivity : ComponentActivity() {
         const val KEY_EDGE_LIGHT_ENABLED = "edge_light_enabled"
         const val KEY_EDGE_LIGHT_COLOR_MODE = "edge_light_color_mode"
         const val KEY_EDGE_LIGHT_CUSTOM_COLOR = "edge_light_custom_color"
+        const val KEY_DYNAMIC_BAR_ENABLED = "ax_dynamic_bar_enabled"
+        const val KEY_DYNAMIC_BAR_CENTER_ISLAND = "ax_dynamic_bar_center_island"
 
         private const val COLOR_MODE_ACCENT = "accent"
         private const val COLOR_MODE_CUSTOM = "custom"
@@ -324,6 +356,40 @@ class DisplayExtrasActivity : ComponentActivity() {
             )
         }
 
+        fun isDynamicBarEnabled(context: Context): Boolean =
+            Settings.Secure.getIntForUser(
+                context.contentResolver,
+                KEY_DYNAMIC_BAR_ENABLED,
+                0,
+                UserHandle.USER_CURRENT,
+            ) == 1
+
+        fun setDynamicBarEnabled(context: Context, enabled: Boolean) {
+            Settings.Secure.putIntForUser(
+                context.contentResolver,
+                KEY_DYNAMIC_BAR_ENABLED,
+                if (enabled) 1 else 0,
+                UserHandle.USER_CURRENT,
+            )
+        }
+
+        fun isDynamicBarCenterIsland(context: Context): Boolean =
+            Settings.Secure.getIntForUser(
+                context.contentResolver,
+                KEY_DYNAMIC_BAR_CENTER_ISLAND,
+                0,
+                UserHandle.USER_CURRENT,
+            ) == 1
+
+        fun setDynamicBarCenterIsland(context: Context, enabled: Boolean) {
+            Settings.Secure.putIntForUser(
+                context.contentResolver,
+                KEY_DYNAMIC_BAR_CENTER_ISLAND,
+                if (enabled) 1 else 0,
+                UserHandle.USER_CURRENT,
+            )
+        }
+
         fun getSummary(context: Context): String {
             val active = mutableListOf<String>()
             if (isThreeFingerEnabled(context)) {
@@ -331,6 +397,9 @@ class DisplayExtrasActivity : ComponentActivity() {
             }
             if (isEdgeLightEnabled(context)) {
                 active += context.getString(R.string.edge_light_title)
+            }
+            if (isDynamicBarEnabled(context)) {
+                active += context.getString(R.string.dynamic_bar_title)
             }
             return if (active.isEmpty()) {
                 context.getString(R.string.display_extras_summary_none)
