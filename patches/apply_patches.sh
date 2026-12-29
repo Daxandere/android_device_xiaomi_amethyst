@@ -8,10 +8,11 @@
 # Resuelve la raiz del arbol desde la ubicacion de este script
 # (device/xiaomi/amethyst/patches -> raiz de los24) y aplica en orden
 # con `git am --3way` (saltando de forma idempotente parches ya aplicados):
-#   patches/frameworks_base/0001..0010-*.patch -> frameworks/base
-#   patches/packages_apps_ThemePicker/*.patch   -> packages/apps/ThemePicker
-#   patches/system_sepolicy/*.patch             -> system/sepolicy
-#   patches/packages_apps_GameSpace/*.patch     -> packages/apps/GameSpace
+#   patches/frameworks_base/0001..0010-*.patch       -> frameworks/base
+#   patches/packages_apps_ThemePicker/*.patch         -> packages/apps/ThemePicker
+#   patches/system_sepolicy/*.patch                   -> system/sepolicy
+#   patches/packages_apps_GameSpace/*.patch           -> packages/apps/GameSpace
+#   patches/packages_apps_LMOFreeform/*.patch         -> packages/apps/LMOFreeform
 #
 # Orden en frameworks/base (0001..0010):
 #   0001-* : backend de native spoof (MANAGE_NATIVE_SPOOF) [obligatorio]
@@ -22,16 +23,18 @@
 #   0006-* : gesto de captura con 3 dedos + supresion GameSpace [obligatorio]
 #   0007-* : ambient Edge Light notification overlay [obligatorio]
 #   0008-* : SystemUI puente broadcast screenrecord para GameSpace [obligatorio]
-#   0010-* : soporte LMOFreeform en frameworks/base y services [obligatorio]
+#   0009-* : pendiente (reservado para DynamicBar / Island mode)
+#   0010-* : soporte LMOFreeform en frameworks/base y services [opcional; requiere packages/apps/LMOFreeform]
 #
 # Nota: 0006 y 0007 modifican Settings.java en orden secuencial, por lo que
-# deben aplicarse siempre en orden numerico (0001 -> 0008).
+# deben aplicarse siempre en orden numerico (0001 -> 0010).
 #
 # Antes de cada `git am` se comprueba que el repositorio destino este limpio
 # (sin cambios en indice ni en working tree); si no lo esta, se aborta.
 # Si existen parches en patches/packages_apps_GameSpace y falta el repo
-# packages/apps/GameSpace, se aborta con error. Igual para 0010 y
-# packages/apps/LMOFreeform.
+# packages/apps/GameSpace, se aborta con error.
+# Si falta packages/apps/LMOFreeform, 0010-LMOFreeform-framework.patch y
+# patches/packages_apps_LMOFreeform se omiten con aviso (sin abortar).
 # Este script no compila, no hace push y no toca ningun dispositivo.
 
 set -euo pipefail
@@ -45,18 +48,20 @@ usage() {
 Uso: apply_patches.sh [--skip-optional] [--help]
 
   --skip-optional   Omite los parches opcionales de frameworks_base:
-                    0003 (KeyguardSliceView / fecha duplicada) y
-                    0004 (ElectronBeam / animaciones de apagado).
+                    0003 (KeyguardSliceView / fecha duplicada),
+                    0004 (ElectronBeam / animaciones de apagado) y
+                    0010 (soporte LMOFreeform).
                     Tambien se puede usar SKIP_OPTIONAL=1.
   --help            Muestra esta ayuda.
 
 Aplica en orden:
   - frameworks_base: 0001, 0002, [0003, 0004], 0005, 0006 (3-finger +
-    supresion GameSpace), 0007 (Edge Light), 0008 (puente screenrecord) y
-    0010 (LMOFreeform, requiere packages/apps/LMOFreeform).
+    supresion GameSpace), 0007 (Edge Light), 0008 (puente screenrecord),
+    [0009 pendiente] y [0010] (LMOFreeform, opcional si falta packages/apps/LMOFreeform).
   - packages_apps_ThemePicker/*.patch
   - system_sepolicy/*.patch
   - packages_apps_GameSpace/*.patch (requiere checkout packages/apps/GameSpace).
+  - packages_apps_LMOFreeform/*.patch (si existe checkout packages/apps/LMOFreeform).
 EOF
 }
 
@@ -91,11 +96,12 @@ FWB_REPO="$TREE_ROOT/frameworks/base"
 THEMEPICKER_REPO="$TREE_ROOT/packages/apps/ThemePicker"
 SEPOLICY_REPO="$TREE_ROOT/system/sepolicy"
 GAMESPACE_REPO="$TREE_ROOT/packages/apps/GameSpace"
-LMOFREEFORM_DIR="$TREE_ROOT/packages/apps/LMOFreeform"
+LMOFREEFORM_REPO="$TREE_ROOT/packages/apps/LMOFreeform"
 FWB_PATCH_DIR="$SCRIPT_DIR/frameworks_base"
 THEMEPICKER_PATCH_DIR="$SCRIPT_DIR/packages_apps_ThemePicker"
 SEPOLICY_PATCH_DIR="$SCRIPT_DIR/system_sepolicy"
 GAMESPACE_PATCH_DIR="$SCRIPT_DIR/packages_apps_GameSpace"
+LMOFREEFORM_PATCH_DIR="$SCRIPT_DIR/packages_apps_LMOFreeform"
 
 for dir in "$FWB_PATCH_DIR" "$THEMEPICKER_PATCH_DIR" "$SEPOLICY_PATCH_DIR"; do
   if [ ! -d "$dir" ]; then
@@ -115,6 +121,7 @@ fwb_patches=("$FWB_PATCH_DIR"/*.patch)
 themepicker_patches=("$THEMEPICKER_PATCH_DIR"/*.patch)
 sepolicy_patches=("$SEPOLICY_PATCH_DIR"/*.patch)
 gamespace_patches=("$GAMESPACE_PATCH_DIR"/*.patch)
+lmofreeform_patches=("$LMOFREEFORM_PATCH_DIR"/*.patch)
 shopt -u nullglob
 
 if [ "${#fwb_patches[@]}" -eq 0 ]; then
@@ -133,9 +140,12 @@ if [ "${#gamespace_patches[@]}" -gt 0 ] && ! git -C "$GAMESPACE_REPO" rev-parse 
   echo "ERROR: existen parches en $GAMESPACE_PATCH_DIR pero falta el repositorio Git: $GAMESPACE_REPO" >&2
   exit 1
 fi
-if [ -f "$FWB_PATCH_DIR/0010-LMOFreeform-framework.patch" ] && [ ! -f "$LMOFREEFORM_DIR/service/src/main/Android.bp" ]; then
-  echo "ERROR: existe 0010-LMOFreeform-framework.patch pero falta packages/apps/LMOFreeform: $LMOFREEFORM_DIR" >&2
-  exit 1
+
+HAS_LMOFREEFORM=0
+if [ -f "$LMOFREEFORM_REPO/service/src/main/Android.bp" ] && git -C "$LMOFREEFORM_REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  HAS_LMOFREEFORM=1
+elif [ -f "$FWB_PATCH_DIR/0010-LMOFreeform-framework.patch" ] || [ "${#lmofreeform_patches[@]}" -gt 0 ]; then
+  echo "AVISO: falta checkout valido de packages/apps/LMOFreeform ($LMOFREEFORM_REPO); se omitiran 0010 y packages_apps_LMOFreeform." >&2
 fi
 
 require_clean() {
@@ -202,13 +212,21 @@ apply_one() {
   fi
 }
 
-# frameworks/base: 0001..0010 en orden (0003 y 0004 son opcionales).
+# frameworks/base: 0001..0010 en orden (0003, 0004 y 0010 son opcionales).
 for patch in "${fwb_patches[@]}"; do
   base="$(basename "$patch")"
   if [ "$SKIP_OPTIONAL" = "1" ]; then
     case "$base" in
-      0003-*|0004-*)
+      0003-*|0004-*|0010-*)
         echo "--> Omitido (opcional): frameworks_base/$base"
+        continue
+        ;;
+    esac
+  fi
+  if [ "$HAS_LMOFREEFORM" != "1" ]; then
+    case "$base" in
+      0010-*)
+        echo "--> Omitido (sin packages/apps/LMOFreeform): frameworks_base/$base"
         continue
         ;;
     esac
@@ -230,6 +248,13 @@ done
 if [ "${#gamespace_patches[@]}" -gt 0 ]; then
   for patch in "${gamespace_patches[@]}"; do
     apply_one "$GAMESPACE_REPO" "$patch"
+  done
+fi
+
+# packages/apps/LMOFreeform: si existen parches y esta presente el checkout.
+if [ "${#lmofreeform_patches[@]}" -gt 0 ] && [ "$HAS_LMOFREEFORM" = "1" ]; then
+  for patch in "${lmofreeform_patches[@]}"; do
+    apply_one "$LMOFREEFORM_REPO" "$patch"
   done
 fi
 

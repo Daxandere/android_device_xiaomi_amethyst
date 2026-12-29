@@ -1,0 +1,25 @@
+From 3a62b84f82a0572eaa607051371eb50bce048a14 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 17:49:00 +0000
+Subject: [PATCH] amethyst: LMOFreeform: require START_FREEFORM permission on
+ StartFreeformReceiver
+
+---
+ app/src/main/AndroidManifest.xml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 9e10425..90d6de7 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -17,6 +17,7 @@
+ 
+         <receiver
+             android:name=".receiver.StartFreeformReceiver"
++            android:permission="com.libremobileos.permission.START_FREEFORM"
+             android:exported="true" >
+             <intent-filter>
+                 <action android:name="com.libremobileos.freeform.START_FREEFORM" />
+-- 
+2.43.0
+

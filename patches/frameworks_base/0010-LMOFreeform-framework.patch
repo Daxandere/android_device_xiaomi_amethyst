@@ -1,7 +1,7 @@
-From de6a38803d2766f6bebae81f9d0decfbc3989a93 Mon Sep 17 00:00:00 2001
+From e00bb325e235a65c456cf136936f7d47ba5739a4 Mon Sep 17 00:00:00 2001
 From: Adithya R <gh0strider.2k18.reborn@gmail.com>
 Date: Thu, 8 Aug 2024 20:14:44 +0530
-Subject: [PATCH 1/4] services: Add freeform system service
+Subject: [PATCH 1/6] services: Add freeform system service
 
 neobuddy89: Create package to include in fwb base itself.
 
@@ -187,10 +187,10 @@ index 92e34655ed85..db4665f3b915 100644
 2.43.0
 
 
-From ed95688dc15823eef9aef7540374288df6cc7217 Mon Sep 17 00:00:00 2001
+From 997fca99cfff4f68601e7d58c4b39c6179be931e Mon Sep 17 00:00:00 2001
 From: Adithya R <gh0strider.2k18.reborn@gmail.com>
 Date: Thu, 8 Aug 2024 20:13:33 +0530
-Subject: [PATCH 2/4] base: Add support for LMOFreeform service
+Subject: [PATCH 2/6] base: Add support for LMOFreeform service
 
 Change-Id: I03ebd2e0e175f91fbc83fb9221724d7be5daf7ca
 Signed-off-by: Adithya R <gh0strider.2k18.reborn@gmail.com>
@@ -343,10 +343,10 @@ index f80e48a5a1e6..bd8c5edd53bd 100644
 2.43.0
 
 
-From 0f5c40583fea869e30e356d1a94d08684366bc58 Mon Sep 17 00:00:00 2001
+From 40f84b42a47c315d2d516e8a65bbc0d9c0fb03cd Mon Sep 17 00:00:00 2001
 From: Adithya R <gh0strider.2k18.reborn@gmail.com>
 Date: Sat, 31 Aug 2024 06:18:29 +0530
-Subject: [PATCH 3/4] wm: Add API to listen for secure content in display
+Subject: [PATCH 3/6] wm: Add API to listen for secure content in display
 
 Required by LMOFreeform.
 
@@ -484,10 +484,10 @@ index e0fb1bb17af4..e3d275456056 100644
 2.43.0
 
 
-From c41e94013e2eafcf7090cdd9d037a6ed11a7233d Mon Sep 17 00:00:00 2001
+From dfbf73076ea6977eb3a5bd6253e4ced869344641 Mon Sep 17 00:00:00 2001
 From: Pranav Vashi <neobuddy89@gmail.com>
 Date: Fri, 4 Dec 2026 23:56:43 +0530
-Subject: [PATCH 4/4] wm: Let LMOFreeform handle back on its task roots
+Subject: [PATCH 4/6] wm: Let LMOFreeform handle back on its task roots
 
 Apps in a freeform window are started by the system rather than the
 launcher, so back on their root activity finished them. Notify the
@@ -547,6 +547,89 @@ index 2f4ccfb82544..f99c033c723d 100644
      static boolean shouldMoveTaskToBack(ActivityRecord r, ActivityRecord rootActivity) {
          if (r != rootActivity && !isRelativeTaskRootActivity(r, rootActivity)) {
              return false;
+-- 
+2.43.0
+
+
+From 15eda4995db9b937aab6301c423e5a4cad5265a1 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 17:49:11 +0000
+Subject: [PATCH 5/6] amethyst: services: guard FreeformService boot
+ initialization
+
+Change-Id: Iec8e57087bc323069b7248a095b8e1fed1718a6c
+---
+ .../com/android/server/display/FreeformService.java  | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/services/freeform/java/com/android/server/display/FreeformService.java b/services/freeform/java/com/android/server/display/FreeformService.java
+index af5c3a5484ec..fa919b28b8f0 100644
+--- a/services/freeform/java/com/android/server/display/FreeformService.java
++++ b/services/freeform/java/com/android/server/display/FreeformService.java
+@@ -51,9 +51,13 @@ public class FreeformService extends SystemService {
+             return;
+         }
+ 
+-        LMOFreeformService service = new LMOFreeformService(displayManager);
+-        LMOFreeformUIService uiService =
+-                new LMOFreeformUIService(getContext(), displayManager, service);
+-        LMOFreeformServiceHolder.init(uiService, service);
++        try {
++            LMOFreeformService service = new LMOFreeformService(displayManager);
++            LMOFreeformUIService uiService =
++                    new LMOFreeformUIService(getContext(), displayManager, service);
++            LMOFreeformServiceHolder.init(uiService, service);
++        } catch (Throwable t) {
++            Slog.e(TAG, "Failed to initialize LMOFreeform services", t);
++        }
+     }
+ }
+-- 
+2.43.0
+
+
+From c793e789fc05f338af5d36bdc4277416f22fcb57 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 17:49:12 +0000
+Subject: [PATCH 6/6] amethyst: wm: skip secure window scan without listeners
+
+Change-Id: Ic8ca479201d896792673171c5d427b9792a515bd
+---
+ .../core/java/com/android/server/wm/DisplayContent.java     | 3 +++
+ .../java/com/android/server/wm/WindowManagerService.java    | 6 ++++++
+ 2 files changed, 9 insertions(+)
+
+diff --git a/services/core/java/com/android/server/wm/DisplayContent.java b/services/core/java/com/android/server/wm/DisplayContent.java
+index 10f8f265fa09..964683abad74 100644
+--- a/services/core/java/com/android/server/wm/DisplayContent.java
++++ b/services/core/java/com/android/server/wm/DisplayContent.java
+@@ -5593,6 +5593,9 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
+     }
+ 
+     boolean hasSecureWindowOnScreen() {
++        if (!mWmService.hasDisplaySecureContentListeners()) {
++            return false;
++        }
+         final WindowState win = getWindow(w -> w.isOnScreen() && w.isSecureLocked());
+         return win != null;
+     }
+diff --git a/services/core/java/com/android/server/wm/WindowManagerService.java b/services/core/java/com/android/server/wm/WindowManagerService.java
+index e3d275456056..1b6bfc7f4d42 100644
+--- a/services/core/java/com/android/server/wm/WindowManagerService.java
++++ b/services/core/java/com/android/server/wm/WindowManagerService.java
+@@ -5986,6 +5986,12 @@ public class WindowManagerService extends IWindowManager.Stub
+         }
+     }
+ 
++    boolean hasDisplaySecureContentListeners() {
++        synchronized (mGlobalLock) {
++            return !mDisplaySecureContentListeners.isEmpty();
++        }
++    }
++
+     void notifyDisplaySecureContentChange(int displayId, boolean hasSecureWindowOnScreen) {
+         synchronized (mGlobalLock) {
+             mDisplaySecureContentListeners.forEach((listener) -> {
 -- 
 2.43.0
 
