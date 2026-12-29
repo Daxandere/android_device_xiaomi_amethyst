@@ -496,3 +496,10 @@ PRODUCT_PACKAGES += \
     GameSpace \
     GameServiceDisableOverlayAmethyst
 endif
+
+# LMOFreeform (optional extra; included when packages/apps/LMOFreeform is present)
+ifneq ($(wildcard packages/apps/LMOFreeform),)
+PRODUCT_PACKAGES += \
+    LMOFreeform \
+    LMOFreeformSidebar
+endif

@@ -39,4 +39,12 @@
            remote="evox"
            revision="50da9aef2fb407ce855a8fb54b90836e7bb2bd74" />
   -->
+  <!-- Optional LMOFreeform (exp/los24-extras); pinned to crDroid 17.0 pre-common-resources SHA.
+       Uncomment and define the source remote if building with packages/apps/LMOFreeform.
+  <remote name="crdroid" fetch="https://github.com/crdroidandroid" />
+  <project name="android_packages_apps_LMOFreeform"
+           path="packages/apps/LMOFreeform"
+           remote="crdroid"
+           revision="47edd9f09abadaeb67a82e7a4829e4de16183670" />
+  -->
 </manifest>

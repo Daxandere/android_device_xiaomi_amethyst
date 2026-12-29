@@ -8,12 +8,12 @@
 # Resuelve la raiz del arbol desde la ubicacion de este script
 # (device/xiaomi/amethyst/patches -> raiz de los24) y aplica en orden
 # con `git am --3way` (saltando de forma idempotente parches ya aplicados):
-#   patches/frameworks_base/0001..0008-*.patch -> frameworks/base
+#   patches/frameworks_base/0001..0010-*.patch -> frameworks/base
 #   patches/packages_apps_ThemePicker/*.patch   -> packages/apps/ThemePicker
 #   patches/system_sepolicy/*.patch             -> system/sepolicy
 #   patches/packages_apps_GameSpace/*.patch     -> packages/apps/GameSpace
 #
-# Orden en frameworks/base (0001..0008):
+# Orden en frameworks/base (0001..0010):
 #   0001-* : backend de native spoof (MANAGE_NATIVE_SPOOF) [obligatorio]
 #   0002-* : SystemUI QS a 90 Hz con MediaDataManager y blur [obligatorio]
 #   0003-* : ocultar fecha duplicada en DIGITAL_CLOCK_WEATHER [opcional]
@@ -22,6 +22,7 @@
 #   0006-* : gesto de captura con 3 dedos + supresion GameSpace [obligatorio]
 #   0007-* : ambient Edge Light notification overlay [obligatorio]
 #   0008-* : SystemUI puente broadcast screenrecord para GameSpace [obligatorio]
+#   0010-* : soporte LMOFreeform en frameworks/base y services [obligatorio]
 #
 # Nota: 0006 y 0007 modifican Settings.java en orden secuencial, por lo que
 # deben aplicarse siempre en orden numerico (0001 -> 0008).
@@ -29,7 +30,8 @@
 # Antes de cada `git am` se comprueba que el repositorio destino este limpio
 # (sin cambios en indice ni en working tree); si no lo esta, se aborta.
 # Si existen parches en patches/packages_apps_GameSpace y falta el repo
-# packages/apps/GameSpace, se aborta con error.
+# packages/apps/GameSpace, se aborta con error. Igual para 0010 y
+# packages/apps/LMOFreeform.
 # Este script no compila, no hace push y no toca ningun dispositivo.
 
 set -euo pipefail
@@ -50,7 +52,8 @@ Uso: apply_patches.sh [--skip-optional] [--help]
 
 Aplica en orden:
   - frameworks_base: 0001, 0002, [0003, 0004], 0005, 0006 (3-finger +
-    supresion GameSpace), 0007 (Edge Light) y 0008 (puente screenrecord).
+    supresion GameSpace), 0007 (Edge Light), 0008 (puente screenrecord) y
+    0010 (LMOFreeform, requiere packages/apps/LMOFreeform).
   - packages_apps_ThemePicker/*.patch
   - system_sepolicy/*.patch
   - packages_apps_GameSpace/*.patch (requiere checkout packages/apps/GameSpace).
@@ -88,6 +91,7 @@ FWB_REPO="$TREE_ROOT/frameworks/base"
 THEMEPICKER_REPO="$TREE_ROOT/packages/apps/ThemePicker"
 SEPOLICY_REPO="$TREE_ROOT/system/sepolicy"
 GAMESPACE_REPO="$TREE_ROOT/packages/apps/GameSpace"
+LMOFREEFORM_DIR="$TREE_ROOT/packages/apps/LMOFreeform"
 FWB_PATCH_DIR="$SCRIPT_DIR/frameworks_base"
 THEMEPICKER_PATCH_DIR="$SCRIPT_DIR/packages_apps_ThemePicker"
 SEPOLICY_PATCH_DIR="$SCRIPT_DIR/system_sepolicy"
@@ -127,6 +131,10 @@ if [ "${#sepolicy_patches[@]}" -eq 0 ]; then
 fi
 if [ "${#gamespace_patches[@]}" -gt 0 ] && ! git -C "$GAMESPACE_REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "ERROR: existen parches en $GAMESPACE_PATCH_DIR pero falta el repositorio Git: $GAMESPACE_REPO" >&2
+  exit 1
+fi
+if [ -f "$FWB_PATCH_DIR/0010-LMOFreeform-framework.patch" ] && [ ! -f "$LMOFREEFORM_DIR/service/src/main/Android.bp" ]; then
+  echo "ERROR: existe 0010-LMOFreeform-framework.patch pero falta packages/apps/LMOFreeform: $LMOFREEFORM_DIR" >&2
   exit 1
 fi
 
@@ -194,7 +202,7 @@ apply_one() {
   fi
 }
 
-# frameworks/base: 0001..0008 en orden (0003 y 0004 son opcionales).
+# frameworks/base: 0001..0010 en orden (0003 y 0004 son opcionales).
 for patch in "${fwb_patches[@]}"; do
   base="$(basename "$patch")"
   if [ "$SKIP_OPTIONAL" = "1" ]; then
