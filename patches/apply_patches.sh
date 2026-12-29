@@ -23,10 +23,10 @@
 #   0006-* : gesto de captura con 3 dedos + supresion GameSpace [obligatorio]
 #   0007-* : ambient Edge Light notification overlay [obligatorio]
 #   0008-* : SystemUI puente broadcast screenrecord para GameSpace [obligatorio]
-#   0009-* : pendiente (reservado para DynamicBar / Island mode)
+#   0009-* : SystemUI AxDynamicBar + Island mode desde crDroid [obligatorio]
 #   0010-* : soporte LMOFreeform en frameworks/base y services [opcional; requiere packages/apps/LMOFreeform]
 #
-# Nota: 0006 y 0007 modifican Settings.java en orden secuencial, por lo que
+# Nota: 0006, 0007 y 0009 modifican Settings.java en orden secuencial, por lo que
 # deben aplicarse siempre en orden numerico (0001 -> 0010).
 #
 # Antes de cada `git am` se comprueba que el repositorio destino este limpio
@@ -57,7 +57,7 @@ Uso: apply_patches.sh [--skip-optional] [--help]
 Aplica en orden:
   - frameworks_base: 0001, 0002, [0003, 0004], 0005, 0006 (3-finger +
     supresion GameSpace), 0007 (Edge Light), 0008 (puente screenrecord),
-    [0009 pendiente] y [0010] (LMOFreeform, opcional si falta packages/apps/LMOFreeform).
+    0009 (SystemUI DynamicBar) y [0010] (LMOFreeform, opcional si falta packages/apps/LMOFreeform).
   - packages_apps_ThemePicker/*.patch
   - system_sepolicy/*.patch
   - packages_apps_GameSpace/*.patch (requiere checkout packages/apps/GameSpace).
