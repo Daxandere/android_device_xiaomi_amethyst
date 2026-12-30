@@ -37,6 +37,10 @@ ifeq ($(WITH_GMS),true)
 ifneq ($(wildcard vendor/pixel/gms/products/gms.mk),)
 $(call inherit-product, vendor/pixel/gms/products/gms.mk)
 endif
+ifneq ($(wildcard packages/apps/Metrolist),)
+PRODUCT_PACKAGES += \
+    Metrolist
+endif
 endif
 ifneq ($(wildcard vendor/pixel/clocks/common/common-vendor.mk),)
 $(call inherit-product, vendor/pixel/clocks/common/common-vendor.mk)
