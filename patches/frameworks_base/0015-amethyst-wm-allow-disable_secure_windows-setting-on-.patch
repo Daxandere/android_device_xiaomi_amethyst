@@ -1,19 +1,19 @@
-From bea83aeec30e0829310708ee5e5cd6ce731f49c9 Mon Sep 17 00:00:00 2001
+From 9bc58a3c446f894464bb9f7b912b18d16db58938 Mon Sep 17 00:00:00 2001
 From: Daxandere <daxandere@users.noreply.github.com>
-Date: Wed, 30 Dec 2026 22:31:30 +0000
+Date: Wed, 30 Dec 2026 22:58:54 +0000
 Subject: [PATCH] amethyst: wm: allow disable_secure_windows setting on user
  builds
 
-Change-Id: I1be6778ebc8831d71ac4324bd717ad8bf160a413
+Change-Id: If122f9baad7ac21cf8803a65f336e441717544d7
 ---
- .../android/server/wm/WindowManagerService.java  | 16 +++++-----------
- 1 file changed, 5 insertions(+), 11 deletions(-)
+ .../core/java/com/android/server/wm/WindowManagerService.java | 4 ----
+ 1 file changed, 4 deletions(-)
 
 diff --git a/services/core/java/com/android/server/wm/WindowManagerService.java b/services/core/java/com/android/server/wm/WindowManagerService.java
-index 1b6bfc7f4d42..82bd5f21e398 100644
+index 1b6bfc7f4d42..f3a33c27943a 100644
 --- a/services/core/java/com/android/server/wm/WindowManagerService.java
 +++ b/services/core/java/com/android/server/wm/WindowManagerService.java
-@@ -1061,17 +1061,11 @@ public class WindowManagerService extends IWindowManager.Stub
+@@ -1061,10 +1061,6 @@ public class WindowManagerService extends IWindowManager.Stub
          }
  
          void updateDisableSecureWindows() {
@@ -21,21 +21,9 @@ index 1b6bfc7f4d42..82bd5f21e398 100644
 -                return;
 -            }
 -
--            boolean disableSecureWindows;
--            try {
--                disableSecureWindows = Settings.Secure.getIntForUser(mContext.getContentResolver(),
--                        Settings.Secure.DISABLE_SECURE_WINDOWS, 0) != 0;
--            } catch (Settings.SettingNotFoundException e) {
--                disableSecureWindows = false;
--            }
-+            boolean disableSecureWindows = Settings.Secure.getIntForUser(
-+                    mContext.getContentResolver(),
-+                    Settings.Secure.DISABLE_SECURE_WINDOWS,
-+                    0,
-+                    mCurrentUserId) != 0;
-             if (mDisableSecureWindows == disableSecureWindows) {
-                 return;
-             }
+             boolean disableSecureWindows;
+             try {
+                 disableSecureWindows = Settings.Secure.getIntForUser(mContext.getContentResolver(),
 -- 
 2.43.0
 
