@@ -214,4 +214,9 @@
     <string name="dynamic_bar_event_aosp_chip_title">System status chips</string>
     <string name="dynamic_bar_event_aosp_chip_summary">Standard Android ongoing status bar chips</string>
     <string name="dynamic_bar_settings_footer">Changes apply immediately to System UI. Turning off an event type hides only that category while keeping other Dynamic Bar activities active.</string>
+
+    <!-- Secure capture -->
+    <string name="secure_capture_title">Ignore secure window flags</string>
+    <string name="secure_capture_summary">Allow screenshots and screen recording in apps that block capture</string>
+    <string name="secure_capture_footer">Warning: turning this on allows screenshots and screen recordings in banking and other sensitive apps, and the sender may not be notified when protected content is captured. Hardware-protected Widevine L1 DRM content still renders black.</string>
 </resources>

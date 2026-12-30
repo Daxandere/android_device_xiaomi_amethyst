@@ -25,11 +25,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.GET_TASKS" />
-    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
-
-    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
 
     <protected-broadcast android:name="com.android.systemui.doze.pulse" />
 
@@ -223,10 +221,17 @@
                 android:value="content://org.lineageos.settings.summary/displayExtrasSummary" />
         </activity>
 
-        <!-- Dynamic Bar Settings -->
+        <!-- Dynamic Bar Settings (launched from LineageParts Status Bar) -->
         <activity
             android:name=".display.DynamicBarSettingsActivity"
             android:label="@string/dynamic_bar_title"
+            android:theme="@style/Theme.SubSettingsBase.Expressive"
+            android:exported="true" />
+
+        <!-- Secure Capture (ignore FLAG_SECURE) -->
+        <activity
+            android:name=".privacy.SecureCaptureActivity"
+            android:label="@string/secure_capture_title"
             android:theme="@style/Theme.SubSettingsBase.Expressive"
             android:exported="true">
             <intent-filter>
@@ -234,13 +239,13 @@
             </intent-filter>
             <meta-data
                 android:name="com.android.settings.category"
-                android:value="com.android.settings.category.ia.display" />
+                android:value="com.android.settings.category.ia.privacy" />
             <meta-data
                 android:name="com.android.settings.summary"
-                android:resource="@string/dynamic_bar_summary" />
+                android:resource="@string/secure_capture_summary" />
             <meta-data
                 android:name="com.android.settings.summary_uri"
-                android:value="content://org.lineageos.settings.summary/dynamicBarSummary" />
+                android:value="content://org.lineageos.settings.summary/secureCaptureSummary" />
         </activity>
 
         <!-- Display Saturation tile service -->

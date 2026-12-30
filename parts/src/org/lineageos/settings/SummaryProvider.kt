@@ -12,9 +12,9 @@ import android.net.Uri
 import android.os.Bundle
 import org.lineageos.settings.charge.ChargeBoostUtils
 import org.lineageos.settings.display.DisplayExtrasActivity
-import org.lineageos.settings.display.DynamicBarSettingsActivity
 import org.lineageos.settings.display.ScreenOffAnimationActivity
 import org.lineageos.settings.gesture.ThreeFingerScreenshotActivity
+import org.lineageos.settings.privacy.SecureCaptureActivity
 import org.lineageos.settings.saturation.SaturationUtils
 import org.lineageos.settings.thermal.ThermalUtils
 
@@ -43,8 +43,8 @@ class SummaryProvider : ContentProvider() {
             METHOD_SATURATION -> "${SaturationUtils.get(context)}%"
             METHOD_SCREEN_OFF_ANIMATION -> ScreenOffAnimationActivity.getSummary(context)
             METHOD_DISPLAY_EXTRAS -> DisplayExtrasActivity.getSummary(context)
-            METHOD_DYNAMIC_BAR -> DynamicBarSettingsActivity.getSummary(context)
             METHOD_THREE_FINGER -> ThreeFingerScreenshotActivity.getSummary(context)
+            METHOD_SECURE_CAPTURE -> SecureCaptureActivity.getSummary(context)
             else -> return null
         }
         return Bundle().apply { putString(KEY_SUMMARY, summary) }
@@ -72,7 +72,7 @@ class SummaryProvider : ContentProvider() {
         private const val METHOD_CHARGE_BOOST = "chargeBoostSummary"
         private const val METHOD_SCREEN_OFF_ANIMATION = "screenOffAnimationSummary"
         private const val METHOD_DISPLAY_EXTRAS = "displayExtrasSummary"
-        private const val METHOD_DYNAMIC_BAR = "dynamicBarSummary"
         private const val METHOD_THREE_FINGER = "threeFingerSummary"
+        private const val METHOD_SECURE_CAPTURE = "secureCaptureSummary"
     }
 }

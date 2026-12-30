@@ -643,18 +643,5 @@ class DynamicBarSettingsActivity : ComponentActivity() {
             )
             return updated
         }
-
-        fun getSummary(context: Context): String {
-            if (!isEnabled(context)) {
-                return context.getString(R.string.tile_off)
-            }
-            val onLabel = context.getString(R.string.tile_on)
-            return if (isCenterIsland(context)) {
-                val islandLabel = context.getString(R.string.dynamic_bar_center_island_title)
-                "$onLabel · $islandLabel"
-            } else {
-                onLabel
-            }
-        }
     }
 }

@@ -207,4 +207,9 @@
     <string name="dynamic_bar_event_aosp_chip_title">Chips del sistema</string>
     <string name="dynamic_bar_event_aosp_chip_summary">Chips estándar de actividad del sistema</string>
     <string name="dynamic_bar_settings_footer">Los cambios se aplican de inmediato en la interfaz del sistema. Desactivar un tipo de evento solo oculta esa categoría y mantiene activas las demás.</string>
+
+    <!-- Secure capture -->
+    <string name="secure_capture_title">Ignorar bloqueo de captura</string>
+    <string name="secure_capture_summary">Permite hacer capturas y grabar pantalla en apps que lo bloquean</string>
+    <string name="secure_capture_footer">Aviso: al activarlo, las apps bancarias y otras aplicaciones sensibles quedan capturables en capturas y grabaciones, y el remitente puede no ser avisado al capturar contenido protegido. El contenido DRM Widevine L1 sigue viéndose en negro.</string>
 </resources>
