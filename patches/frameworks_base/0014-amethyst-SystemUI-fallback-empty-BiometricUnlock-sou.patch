@@ -1,0 +1,41 @@
+From 005a5880173cff04c68d5e0707d3cc766a927e5c Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 06:04:23 +0000
+Subject: [PATCH] amethyst: SystemUI: fallback empty BiometricUnlock sourceName
+ to generic biometric label
+
+Change-Id: I16d6f10c6f23802e9e4ad89a57a289cb460c1d1c
+---
+ .../axdynamicbar/ui/compose/AxDynamicBarKeyguardChip.kt         | 2 +-
+ .../systemui/axdynamicbar/ui/compose/ExpandedIslandContent.kt   | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/AxDynamicBarKeyguardChip.kt b/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/AxDynamicBarKeyguardChip.kt
+index 948223187064..d62ad75b1fdb 100644
+--- a/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/AxDynamicBarKeyguardChip.kt
++++ b/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/AxDynamicBarKeyguardChip.kt
+@@ -1001,7 +1001,7 @@ private fun secondaryTextFor(event: IslandEvent): String? = when (event) {
+     }
+     is IslandEvent.Call -> event.callerName
+     is IslandEvent.BiometricUnlock ->
+-        event.sourceName.ifEmpty { stringResource(R.string.ax_dynamic_bar_fingerprint) }
++        event.sourceName.ifEmpty { stringResource(R.string.ax_dynamic_bar_biometric_generic) }
+     is IslandEvent.Notification ->
+         event.text
+             ?.takeIf { it.isNotBlank() }
+diff --git a/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/ExpandedIslandContent.kt b/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/ExpandedIslandContent.kt
+index ee14ccc47629..1669c32650cc 100644
+--- a/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/ExpandedIslandContent.kt
++++ b/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/ExpandedIslandContent.kt
+@@ -263,7 +263,7 @@ internal fun BiometricUnlockExpanded(event: IslandEvent.BiometricUnlock) {
+         title = {
+             Text(stringResource(R.string.ax_dynamic_bar_device_unlocked), color = OnCardText, style = MaterialTheme.typography.titleMedium)
+             Text(
+-                event.sourceName.ifEmpty { stringResource(R.string.ax_dynamic_bar_fingerprint) },
++                event.sourceName.ifEmpty { stringResource(R.string.ax_dynamic_bar_biometric_generic) },
+                 color = SubtleGray,
+                 style = MaterialTheme.typography.labelMedium,
+             )
+-- 
+2.43.0
+
