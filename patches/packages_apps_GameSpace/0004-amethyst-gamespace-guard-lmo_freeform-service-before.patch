@@ -1,15 +1,15 @@
-From 973f5a6ca8e5ee800ff998457cdbb9a23a8ae535 Mon Sep 17 00:00:00 2001
+From 19b490f6569af5c5427226a55a7c694ea0d09d16 Mon Sep 17 00:00:00 2001
 From: Daxandere <daxandere@users.noreply.github.com>
 Date: Tue, 29 Dec 2026 23:02:28 +0000
 Subject: [PATCH] amethyst: gamespace: guard lmo_freeform service before
  freeform launch
 
 ---
- .../gamespace/gamebar/GamePanelCard.kt        | 38 ++++++++++++++-----
- 1 file changed, 29 insertions(+), 9 deletions(-)
+ .../gamespace/gamebar/GamePanelCard.kt        | 43 +++++++++++++++----
+ 1 file changed, 34 insertions(+), 9 deletions(-)
 
 diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GamePanelCard.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GamePanelCard.kt
-index 272f85c..226bcaf 100644
+index 272f85c..2a4d4c9 100644
 --- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GamePanelCard.kt
 +++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GamePanelCard.kt
 @@ -26,6 +26,7 @@ import android.content.Intent
@@ -20,7 +20,7 @@ index 272f85c..226bcaf 100644
  import android.os.UserHandle
  import android.text.format.DateFormat
  import android.util.Log
-@@ -1661,16 +1662,35 @@ fun launchAppInFreeformMode(context: Context, packageName: String): Boolean {
+@@ -1661,16 +1662,40 @@ fun launchAppInFreeformMode(context: Context, packageName: String): Boolean {
          }.getOrDefault(false)
  
          if (hasLmoFreeform && activityName != null) {
@@ -46,7 +46,12 @@ index 272f85c..226bcaf 100644
 +                    putExtra("activityName", activityName)
 +                    putExtra("userId", UserHandle.myUserId())
 +                }
-+                if (packageManager.queryBroadcastReceivers(freeformIntent, 0).isNotEmpty()) {
++                val receiverQuery = runCatching {
++                    packageManager.queryBroadcastReceivers(freeformIntent, 0).isNotEmpty()
++                }.onFailure {
++                    Log.w(TAG, "Failed to query START_FREEFORM receiver; falling back to fullscreen", it)
++                }
++                if (receiverQuery.getOrDefault(false)) {
 +                    runCatching {
 +                        context.sendBroadcast(freeformIntent)
 +                    }.onSuccess {
@@ -54,7 +59,7 @@ index 272f85c..226bcaf 100644
 +                    }.onFailure { e ->
 +                        Log.w(TAG, "Failed to send START_FREEFORM broadcast for $packageName; falling back to fullscreen", e)
 +                    }
-+                } else {
++                } else if (receiverQuery.isSuccess) {
 +                    Log.w(TAG, "No START_FREEFORM receiver for $packageName; falling back to fullscreen")
 +                }
 +            } else {
