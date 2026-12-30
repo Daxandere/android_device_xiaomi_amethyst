@@ -12,4 +12,8 @@
          over-saturates the 1.5K panel and is the largest frame-time cost when the shade
          opens; 24dp keeps the effect visible at a lower radius. -->
     <dimen name="max_shade_window_blur_radius">24dp</dimen>
+
+    <!-- AxDynamicBar centered island bounds -->
+    <dimen name="dynamic_bar_island_max_height">28dp</dimen>
+    <dimen name="dynamic_bar_island_top_offset">2dp</dimen>
 </resources>

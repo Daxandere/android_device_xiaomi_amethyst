@@ -8,13 +8,13 @@
 # Resuelve la raiz del arbol desde la ubicacion de este script
 # (device/xiaomi/amethyst/patches -> raiz de los24) y aplica en orden
 # con `git am --3way` (saltando de forma idempotente parches ya aplicados):
-#   patches/frameworks_base/0001..0011-*.patch       -> frameworks/base
+#   patches/frameworks_base/0001..0013-*.patch       -> frameworks/base
 #   patches/packages_apps_ThemePicker/*.patch         -> packages/apps/ThemePicker
 #   patches/system_sepolicy/*.patch                   -> system/sepolicy
 #   patches/packages_apps_GameSpace/*.patch           -> packages/apps/GameSpace
 #   patches/packages_apps_LMOFreeform/*.patch         -> packages/apps/LMOFreeform
 #
-# Orden en frameworks/base (0001..0011):
+# Orden en frameworks/base (0001..0013):
 #   0001-* : backend de native spoof (MANAGE_NATIVE_SPOOF) [obligatorio]
 #   0002-* : SystemUI QS a 90 Hz con MediaDataManager y blur [obligatorio]
 #   0003-* : ocultar fecha duplicada en DIGITAL_CLOCK_WEATHER [opcional]
@@ -26,6 +26,8 @@
 #   0009-* : SystemUI AxDynamicBar + Island mode desde crDroid [obligatorio]
 #   0010-* : soporte LMOFreeform en frameworks/base y services [opcional; requiere packages/apps/LMOFreeform]
 #   0011-* : traducciones al espanol (values-es) de AxDynamicBar en SystemUI [obligatorio]
+#   0012-* : localizacion de cadenas fijas de AxDynamicBar (EN/ES) [obligatorio]
+#   0013-* : altura maxima y desplazamiento superior de isla AxDynamicBar configurables por overlay [obligatorio]
 #
 # Nota: 0006, 0007 y 0009 modifican Settings.java en orden secuencial, por lo que
 # deben aplicarse siempre en orden numerico (0001 -> 0010).
@@ -58,7 +60,9 @@ Uso: apply_patches.sh [--skip-optional] [--help]
 Aplica en orden:
   - frameworks_base: 0001, 0002, [0003, 0004], 0005, 0006 (3-finger +
     supresion GameSpace), 0007 (Edge Light), 0008 (puente screenrecord),
-    0009 (SystemUI DynamicBar), [0010] (LMOFreeform, opcional si falta packages/apps/LMOFreeform) y 0011 (traducciones ES AxDynamicBar).
+    0009 (SystemUI DynamicBar), [0010] (LMOFreeform, opcional si falta packages/apps/LMOFreeform),
+    0011 (traducciones ES AxDynamicBar), 0012 (cadenas fijas AxDynamicBar) y
+    0013 (altura y offset de isla AxDynamicBar por overlay).
   - packages_apps_ThemePicker/*.patch
   - system_sepolicy/*.patch
   - packages_apps_GameSpace/*.patch (requiere checkout packages/apps/GameSpace).
@@ -213,7 +217,7 @@ apply_one() {
   fi
 }
 
-# frameworks/base: 0001..0011 en orden (0003, 0004 y 0010 son opcionales).
+# frameworks/base: 0001..0013 en orden (0003, 0004 y 0010 son opcionales).
 for patch in "${fwb_patches[@]}"; do
   base="$(basename "$patch")"
   if [ "$SKIP_OPTIONAL" = "1" ]; then

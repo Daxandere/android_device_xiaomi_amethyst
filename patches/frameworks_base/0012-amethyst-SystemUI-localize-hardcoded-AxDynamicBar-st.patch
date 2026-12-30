@@ -1,0 +1,279 @@
+From 9d1438c3947d26c7be39b562dae3cffe319d1529 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 05:39:27 +0000
+Subject: [PATCH] amethyst: SystemUI: localize hardcoded AxDynamicBar strings
+
+Change-Id: I5033d5dc197d3f4546336fc2d93b0482f31dba20
+---
+ packages/SystemUI/res/values-es/strings.xml   | 14 ++++++++
+ packages/SystemUI/res/values/strings.xml      | 14 ++++++++
+ .../data/source/BiometricIslandManager.kt     | 19 ++++++++---
+ .../data/source/ConnectivityIslandManager.kt  |  5 ++-
+ .../data/source/MediaIslandManager.kt         | 33 ++++++++++++-------
+ .../data/source/NotificationIslandManager.kt  |  5 ++-
+ .../data/source/SystemIslandManager.kt        |  9 +++--
+ .../axdynamicbar/model/IslandEvent.kt         |  2 +-
+ .../ui/compose/AxDynamicBarKeyguardChip.kt    |  3 +-
+ .../ui/compose/ExpandedIslandContent.kt       |  6 +++-
+ 10 files changed, 87 insertions(+), 23 deletions(-)
+
+diff --git a/packages/SystemUI/res/values-es/strings.xml b/packages/SystemUI/res/values-es/strings.xml
+index 1b647bbe079c..3bff816c7ab0 100644
+--- a/packages/SystemUI/res/values-es/strings.xml
++++ b/packages/SystemUI/res/values-es/strings.xml
+@@ -1998,4 +1998,18 @@
+     <string name="ax_dynamic_bar_sports_final">"Final"</string>
+     <string name="ax_dynamic_bar_sports_halftime">"Medio tiempo"</string>
+     <string name="ax_dynamic_bar_sports_upcoming">"Próximo"</string>
++    <string name="ax_dynamic_bar_fingerprint">"Huella"</string>
++    <string name="ax_dynamic_bar_face">"Rostro"</string>
++    <string name="ax_dynamic_bar_iris">"Iris"</string>
++    <string name="ax_dynamic_bar_biometric_generic">"Biométrico"</string>
++    <string name="ax_dynamic_bar_unknown_device">"Dispositivo desconocido"</string>
++    <string name="ax_dynamic_bar_output_bluetooth">"Bluetooth"</string>
++    <string name="ax_dynamic_bar_output_usb_headset">"Auriculares USB"</string>
++    <string name="ax_dynamic_bar_output_usb_audio">"Audio USB"</string>
++    <string name="ax_dynamic_bar_output_headphones">"Audífonos"</string>
++    <string name="ax_dynamic_bar_output_headset">"Auriculares"</string>
++    <string name="ax_dynamic_bar_output_hdmi">"HDMI"</string>
++    <string name="ax_dynamic_bar_output_speaker">"Altavoz"</string>
++    <string name="ax_dynamic_bar_output_earpiece">"Auricular"</string>
++    <string name="ax_dynamic_bar_reply">"Responder"</string>
+ </resources>
+diff --git a/packages/SystemUI/res/values/strings.xml b/packages/SystemUI/res/values/strings.xml
+index 39988227406a..576e1b205d28 100644
+--- a/packages/SystemUI/res/values/strings.xml
++++ b/packages/SystemUI/res/values/strings.xml
+@@ -5167,4 +5167,18 @@
+     <string name="ax_dynamic_bar_sports_final">Final</string>
+     <string name="ax_dynamic_bar_sports_halftime">Halftime</string>
+     <string name="ax_dynamic_bar_sports_upcoming">Upcoming</string>
++    <string name="ax_dynamic_bar_fingerprint">Fingerprint</string>
++    <string name="ax_dynamic_bar_face">Face</string>
++    <string name="ax_dynamic_bar_iris">Iris</string>
++    <string name="ax_dynamic_bar_biometric_generic">Biometric</string>
++    <string name="ax_dynamic_bar_unknown_device">Unknown Device</string>
++    <string name="ax_dynamic_bar_output_bluetooth">Bluetooth</string>
++    <string name="ax_dynamic_bar_output_usb_headset">USB Headset</string>
++    <string name="ax_dynamic_bar_output_usb_audio">USB Audio</string>
++    <string name="ax_dynamic_bar_output_headphones">Headphones</string>
++    <string name="ax_dynamic_bar_output_headset">Headset</string>
++    <string name="ax_dynamic_bar_output_hdmi">HDMI</string>
++    <string name="ax_dynamic_bar_output_speaker">Speaker</string>
++    <string name="ax_dynamic_bar_output_earpiece">Earpiece</string>
++    <string name="ax_dynamic_bar_reply">Reply</string>
+ </resources>
+diff --git a/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/BiometricIslandManager.kt b/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/BiometricIslandManager.kt
+index 2a10d4625608..ff375a697880 100644
+--- a/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/BiometricIslandManager.kt
++++ b/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/BiometricIslandManager.kt
+@@ -1,10 +1,13 @@
+ package com.android.systemui.axdynamicbar.data.source
+ 
++import android.content.Context
+ import android.hardware.biometrics.BiometricSourceType
+ import com.android.keyguard.KeyguardUpdateMonitor
+ import com.android.keyguard.KeyguardUpdateMonitorCallback
+ import com.android.systemui.axdynamicbar.model.IslandEvent
+ import com.android.systemui.dagger.SysUISingleton
++import com.android.systemui.dagger.qualifiers.Application
++import com.android.systemui.res.R
+ import javax.inject.Inject
+ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.StateFlow
+@@ -13,7 +16,10 @@ import kotlinx.coroutines.flow.asStateFlow
+ @SysUISingleton
+ class BiometricIslandManager
+ @Inject
+-constructor(private val keyguardUpdateMonitor: KeyguardUpdateMonitor) {
++constructor(
++    @Application private val context: Context,
++    private val keyguardUpdateMonitor: KeyguardUpdateMonitor,
++) {
+     private var listening = false
+     private val _biometricEvent = MutableStateFlow<IslandEvent.BiometricUnlock?>(null)
+     val biometricEvent: StateFlow<IslandEvent.BiometricUnlock?> = _biometricEvent.asStateFlow()
+@@ -29,10 +35,13 @@ constructor(private val keyguardUpdateMonitor: KeyguardUpdateMonitor) {
+             ) {
+                 val name =
+                     when (biometricSourceType) {
+-                        BiometricSourceType.FINGERPRINT -> "Fingerprint"
+-                        BiometricSourceType.FACE -> "Face"
+-                        BiometricSourceType.IRIS -> "Iris"
+-                        else -> "Biometric"
++                        BiometricSourceType.FINGERPRINT ->
++                            context.getString(R.string.ax_dynamic_bar_fingerprint)
++                        BiometricSourceType.FACE ->
++                            context.getString(R.string.ax_dynamic_bar_face)
++                        BiometricSourceType.IRIS ->
++                            context.getString(R.string.ax_dynamic_bar_iris)
++                        else -> context.getString(R.string.ax_dynamic_bar_biometric_generic)
+                     }
+                 val event =
+                     IslandEvent.BiometricUnlock(
+diff --git a/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/ConnectivityIslandManager.kt b/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/ConnectivityIslandManager.kt
+index 93766d98ebd7..0711813014f4 100644
+--- a/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/ConnectivityIslandManager.kt
++++ b/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/ConnectivityIslandManager.kt
+@@ -12,6 +12,7 @@ import com.android.systemui.axdynamicbar.model.IslandEvent
+ import com.android.systemui.dagger.SysUISingleton
+ import com.android.systemui.dagger.qualifiers.Application
+ import com.android.systemui.dagger.qualifiers.Background
++import com.android.systemui.res.R
+ import com.android.systemui.statusbar.policy.BluetoothController
+ import com.android.systemui.statusbar.policy.HotspotController
+ import com.android.systemui.statusbar.policy.vpn.domain.interactor.VpnInteractor
+@@ -106,7 +107,9 @@ constructor(
+                         }
+                     _bluetoothEvent.value =
+                         IslandEvent.Bluetooth(
+-                            deviceName = device.getName() ?: "Unknown Device",
++                            deviceName =
++                                device.getName()
++                                    ?: context.getString(R.string.ax_dynamic_bar_unknown_device),
+                             batteryLevel = device.getBatteryLevel(),
+                             address = device.getAddress(),
+                             deviceIcon = iconPair?.first,
+diff --git a/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/MediaIslandManager.kt b/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/MediaIslandManager.kt
+index c9c10b911ee1..f3d38a09554b 100644
+--- a/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/MediaIslandManager.kt
++++ b/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/MediaIslandManager.kt
+@@ -24,6 +24,7 @@ import com.android.systemui.dagger.qualifiers.Main
+ import com.android.systemui.media.NotificationMediaManager
+ import com.android.systemui.media.dialog.MediaOutputDialogManager
+ import com.android.systemui.plugins.ActivityStarter
++import com.android.systemui.res.R
+ import com.android.systemui.util.concurrency.RepeatableExecutor
+ import javax.inject.Inject
+ import kotlinx.coroutines.flow.MutableStateFlow
+@@ -511,19 +512,29 @@ constructor(
+             when (primary?.type) {
+                 AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                 AudioDeviceInfo.TYPE_BLUETOOTH_SCO ->
+-                    primary.productName?.toString()?.takeIf { it.isNotEmpty() } ?: "Bluetooth"
+-                AudioDeviceInfo.TYPE_USB_HEADSET -> "USB Headset"
+-                AudioDeviceInfo.TYPE_USB_DEVICE -> "USB Audio"
+-                AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "Headphones"
+-                AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Headset"
+-                AudioDeviceInfo.TYPE_HDMI -> "HDMI"
+-                AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Speaker"
+-                AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "Earpiece"
+-                null -> "Speaker"
+-                else -> primary.productName?.toString()?.takeIf { it.isNotEmpty() } ?: "Speaker"
++                    primary.productName?.toString()?.takeIf { it.isNotEmpty() }
++                        ?: context.getString(R.string.ax_dynamic_bar_output_bluetooth)
++                AudioDeviceInfo.TYPE_USB_HEADSET ->
++                    context.getString(R.string.ax_dynamic_bar_output_usb_headset)
++                AudioDeviceInfo.TYPE_USB_DEVICE ->
++                    context.getString(R.string.ax_dynamic_bar_output_usb_audio)
++                AudioDeviceInfo.TYPE_WIRED_HEADPHONES ->
++                    context.getString(R.string.ax_dynamic_bar_output_headphones)
++                AudioDeviceInfo.TYPE_WIRED_HEADSET ->
++                    context.getString(R.string.ax_dynamic_bar_output_headset)
++                AudioDeviceInfo.TYPE_HDMI ->
++                    context.getString(R.string.ax_dynamic_bar_output_hdmi)
++                AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ->
++                    context.getString(R.string.ax_dynamic_bar_output_speaker)
++                AudioDeviceInfo.TYPE_BUILTIN_EARPIECE ->
++                    context.getString(R.string.ax_dynamic_bar_output_earpiece)
++                null -> context.getString(R.string.ax_dynamic_bar_output_speaker)
++                else ->
++                    primary.productName?.toString()?.takeIf { it.isNotEmpty() }
++                        ?: context.getString(R.string.ax_dynamic_bar_output_speaker)
+             }
+         } catch (_: Exception) {
+-            "Speaker"
++            context.getString(R.string.ax_dynamic_bar_output_speaker)
+         }
+ 
+     fun openMediaOutputSwitcher() {
+diff --git a/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/NotificationIslandManager.kt b/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/NotificationIslandManager.kt
+index f070ea617d78..91c9581b2b38 100644
+--- a/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/NotificationIslandManager.kt
++++ b/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/NotificationIslandManager.kt
+@@ -548,7 +548,10 @@ constructor(
+                         ?.let { a ->
+                             val remoteInput = a.remoteInputs!!.first()
+                             IslandEvent.ReplyAction(
+-                                label = a.title ?: remoteInput.label ?: "Reply",
++                                label =
++                                    a.title
++                                        ?: remoteInput.label
++                                        ?: context.getString(R.string.ax_dynamic_bar_reply),
+                                 action = a,
+                                 remoteInput = remoteInput,
+                             )
+diff --git a/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/SystemIslandManager.kt b/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/SystemIslandManager.kt
+index dd4b1fb2d2df..f7bfcdd68c59 100644
+--- a/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/SystemIslandManager.kt
++++ b/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/SystemIslandManager.kt
+@@ -882,7 +882,12 @@ constructor(
+         val state = clipboardUserState
+         try {
+             state.manager.setPrimaryClip(
+-                markDynamicBarSelfCopy(ClipData.newPlainText("Copied", text))
++                markDynamicBarSelfCopy(
++                    ClipData.newPlainText(
++                        context.getString(R.string.ax_dynamic_bar_copied),
++                        text,
++                    )
++                )
+             )
+         } catch (e: Exception) {
+             Log.w(TAG, "Failed to copy text to clipboard", e)
+@@ -912,7 +917,7 @@ constructor(
+                 state.manager.setPrimaryClip(
+                     markDynamicBarSelfCopy(
+                         ClipData(
+-                            "Copied",
++                            context.getString(R.string.ax_dynamic_bar_copied),
+                             arrayOf(mimeType),
+                             ClipData.Item(uriForClipboardOfUser(lease.uri, state.userId)),
+                         )
+diff --git a/packages/SystemUI/src/com/android/systemui/axdynamicbar/model/IslandEvent.kt b/packages/SystemUI/src/com/android/systemui/axdynamicbar/model/IslandEvent.kt
+index a631d2dab3cd..dc21a4e978eb 100644
+--- a/packages/SystemUI/src/com/android/systemui/axdynamicbar/model/IslandEvent.kt
++++ b/packages/SystemUI/src/com/android/systemui/axdynamicbar/model/IslandEvent.kt
+@@ -178,7 +178,7 @@ sealed class IslandEvent(open val priority: Int, val id: String) : Comparable<Is
+         override val behavior = EventBehavior(autoDismissMs = 2500L)
+     }
+ 
+-    data class BiometricUnlock(val sourceType: Int = 0, val sourceName: String = "Fingerprint") :
++    data class BiometricUnlock(val sourceType: Int = 0, val sourceName: String = "") :
+         IslandEvent(priority = 80, id = "biometric_unlock") {
+         override val behavior = EventBehavior(autoDismissMs = 2000L)
+     }
+diff --git a/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/AxDynamicBarKeyguardChip.kt b/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/AxDynamicBarKeyguardChip.kt
+index 4dcf4689f325..948223187064 100644
+--- a/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/AxDynamicBarKeyguardChip.kt
++++ b/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/AxDynamicBarKeyguardChip.kt
+@@ -1000,7 +1000,8 @@ private fun secondaryTextFor(event: IslandEvent): String? = when (event) {
+         } else null
+     }
+     is IslandEvent.Call -> event.callerName
+-    is IslandEvent.BiometricUnlock -> event.sourceName
++    is IslandEvent.BiometricUnlock ->
++        event.sourceName.ifEmpty { stringResource(R.string.ax_dynamic_bar_fingerprint) }
+     is IslandEvent.Notification ->
+         event.text
+             ?.takeIf { it.isNotBlank() }
+diff --git a/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/ExpandedIslandContent.kt b/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/ExpandedIslandContent.kt
+index 1cd181fcafa9..ee14ccc47629 100644
+--- a/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/ExpandedIslandContent.kt
++++ b/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/ExpandedIslandContent.kt
+@@ -262,7 +262,11 @@ internal fun BiometricUnlockExpanded(event: IslandEvent.BiometricUnlock) {
+         icon = { Icon(Icons.Filled.Check, null, tint = IslandTone.POSITIVE.tint, modifier = Modifier.size(16.dp)) },
+         title = {
+             Text(stringResource(R.string.ax_dynamic_bar_device_unlocked), color = OnCardText, style = MaterialTheme.typography.titleMedium)
+-            Text(event.sourceName, color = SubtleGray, style = MaterialTheme.typography.labelMedium)
++            Text(
++                event.sourceName.ifEmpty { stringResource(R.string.ax_dynamic_bar_fingerprint) },
++                color = SubtleGray,
++                style = MaterialTheme.typography.labelMedium,
++            )
+         },
+     )
+ }
+-- 
+2.43.0
+

@@ -1,0 +1,77 @@
+From 0bd0b8386017bc8c7f53db7b94a45eabf937ffe5 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 05:39:28 +0000
+Subject: [PATCH] amethyst: SystemUI: make Dynamic Bar island height and top
+ offset overlayable
+
+Change-Id: If2ff7233845e8359eeb8aed2b02fb3424c36afcf
+---
+ packages/SystemUI/res/values/dimens.xml               |  2 ++
+ .../axdynamicbar/ui/compose/AxDynamicBarIsland.kt     | 11 ++++++++---
+ 2 files changed, 10 insertions(+), 3 deletions(-)
+
+diff --git a/packages/SystemUI/res/values/dimens.xml b/packages/SystemUI/res/values/dimens.xml
+index a7bf405a8772..a86cbcaa6ae5 100644
+--- a/packages/SystemUI/res/values/dimens.xml
++++ b/packages/SystemUI/res/values/dimens.xml
+@@ -2310,4 +2310,6 @@
+     <!-- AxDynamicBar -->
+     <dimen name="dynamic_bar_keyguard_chip_clearance">52dp</dimen>
+     <dimen name="dynamic_bar_keyguard_chip_max_drop">12dp</dimen>
++    <dimen name="dynamic_bar_island_max_height">40dp</dimen>
++    <dimen name="dynamic_bar_island_top_offset">0dp</dimen>
+ </resources>
+diff --git a/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/AxDynamicBarIsland.kt b/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/AxDynamicBarIsland.kt
+index 56b1d018c5e7..eea551d2b1f0 100644
+--- a/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/AxDynamicBarIsland.kt
++++ b/packages/SystemUI/src/com/android/systemui/axdynamicbar/ui/compose/AxDynamicBarIsland.kt
+@@ -81,6 +81,7 @@ import com.android.systemui.axdynamicbar.shared.toScaledBitmap
+ import com.android.systemui.axdynamicbar.shared.toSquareScaledBitmap
+ import com.android.systemui.axdynamicbar.shared.toneFor
+ import com.android.systemui.axdynamicbar.ui.AxDynamicBarChipViewModel
++import androidx.compose.ui.res.dimensionResource
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.text.style.TextOverflow
+ import com.android.systemui.res.R
+@@ -89,7 +90,6 @@ import kotlin.math.sin
+ import kotlinx.coroutines.launch
+ 
+ private val IslandMinHeight = 30.dp
+-private val IslandMaxHeight = 40.dp
+ private val IslandLensPadding = 10.dp
+ private val IslandMinGap = 34.dp
+ private val IslandSideMaxWidth = 60.dp
+@@ -127,6 +127,10 @@ fun AxDynamicBarIslandHost(viewModel: AxDynamicBarChipViewModel) {
+         onDispose { viewModel.setIslandActive(false) }
+     }
+     if (hole == null) return
++    val topOffsetPx =
++        with(LocalDensity.current) {
++            dimensionResource(R.dimen.dynamic_bar_island_top_offset).toPx()
++        }
+     var natural by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+         AxDynamicBarChip(
+@@ -136,7 +140,7 @@ fun AxDynamicBarIslandHost(viewModel: AxDynamicBarChipViewModel) {
+                 .graphicsLayer {
+                     val placed = natural ?: return@graphicsLayer
+                     translationX = hole.exactCenterX() - placed.center.x
+-                    translationY = (hole.exactCenterY() - placed.center.y)
++                    translationY = (hole.exactCenterY() + topOffsetPx - placed.center.y)
+                         .coerceAtLeast(-placed.top)
+                 },
+         )
+@@ -157,8 +161,9 @@ internal fun IslandPill(
+     val view = LocalView.current
+     val density = LocalDensity.current
+     val gap = with(density) { hole.width().toDp() } + IslandLensPadding * 2
++    val maxHeight = dimensionResource(R.dimen.dynamic_bar_island_max_height)
+     val height = (with(density) { hole.height().toDp() } + 8.dp)
+-        .coerceIn(IslandMinHeight, IslandMaxHeight)
++        .coerceIn(IslandMinHeight.coerceAtMost(maxHeight), maxHeight)
+     val accent = toneFor(event).tint
+ 
+     CameraSplitRow(
+-- 
+2.43.0
+
