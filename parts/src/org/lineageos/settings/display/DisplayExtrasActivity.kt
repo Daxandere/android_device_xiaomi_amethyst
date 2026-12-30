@@ -6,7 +6,6 @@
 package org.lineageos.settings.display
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.os.UserHandle
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,7 +47,6 @@ import org.lineageos.settings.R
 import org.lineageos.settings.ui.ExpressiveDialog
 import org.lineageos.settings.ui.ExpressiveFooter
 import org.lineageos.settings.ui.ExpressiveGroup
-import org.lineageos.settings.ui.ExpressiveNavRow
 import org.lineageos.settings.ui.ExpressiveRow
 import org.lineageos.settings.ui.ExpressiveScaffold
 import org.lineageos.settings.ui.ExpressiveScreen
@@ -64,9 +61,7 @@ class DisplayExtrasActivity : ComponentActivity() {
 
         setContent {
             val context = LocalContext.current
-            var threeFingerEnabled by remember { mutableStateOf(isThreeFingerEnabled(context)) }
             var edgeLightEnabled by remember { mutableStateOf(isEdgeLightEnabled(context)) }
-            var dynamicBarEnabled by remember { mutableStateOf(isDynamicBarEnabled(context)) }
             var colorMode by remember { mutableStateOf(getEdgeLightColorMode(context)) }
             var customColor by remember { mutableIntStateOf(getEdgeLightCustomColor(context)) }
             var showColorModeDialog by remember { mutableStateOf(false) }
@@ -76,9 +71,7 @@ class DisplayExtrasActivity : ComponentActivity() {
             DisposableEffect(lifecycleOwner) {
                 val observer = LifecycleEventObserver { _, event ->
                     if (event == Lifecycle.Event.ON_RESUME) {
-                        threeFingerEnabled = isThreeFingerEnabled(context)
                         edgeLightEnabled = isEdgeLightEnabled(context)
-                        dynamicBarEnabled = isDynamicBarEnabled(context)
                         colorMode = getEdgeLightColorMode(context)
                         customColor = getEdgeLightCustomColor(context)
                     }
@@ -100,25 +93,11 @@ class DisplayExtrasActivity : ComponentActivity() {
 
             ExpressiveTheme {
                 ExpressiveScaffold(
-                    title = stringResource(R.string.display_extras_title),
+                    title = stringResource(R.string.edge_light_title),
                     onBack = { finish() },
                 ) { padding ->
                     ExpressiveScreen(modifier = Modifier.padding(padding)) {
-                        ExpressiveGroup(title = stringResource(R.string.gestures_category_title)) {
-                            item {
-                                ExpressiveSwitchRow(
-                                    titleText = stringResource(R.string.three_finger_screenshot_title),
-                                    summaryText = stringResource(R.string.three_finger_screenshot_summary),
-                                    isChecked = threeFingerEnabled,
-                                    onChange = { enabled ->
-                                        threeFingerEnabled = enabled
-                                        setThreeFingerEnabled(context, enabled)
-                                    },
-                                )
-                            }
-                        }
-
-                        ExpressiveGroup(title = stringResource(R.string.edge_light_category_title)) {
+                        ExpressiveGroup(title = "") {
                             item {
                                 ExpressiveSwitchRow(
                                     titleText = stringResource(R.string.edge_light_title),
@@ -162,32 +141,7 @@ class DisplayExtrasActivity : ComponentActivity() {
                             }
                         }
 
-                        ExpressiveGroup(title = stringResource(R.string.dynamic_bar_category_title)) {
-                            item {
-                                ExpressiveSwitchRow(
-                                    titleText = stringResource(R.string.dynamic_bar_title),
-                                    summaryText = stringResource(R.string.dynamic_bar_summary),
-                                    isChecked = dynamicBarEnabled,
-                                    onChange = { enabled ->
-                                        dynamicBarEnabled = enabled
-                                        setDynamicBarEnabled(context, enabled)
-                                    },
-                                )
-                            }
-                            item {
-                                ExpressiveNavRow(
-                                    title = stringResource(R.string.dynamic_bar_configure_title),
-                                    summary = stringResource(R.string.dynamic_bar_configure_summary),
-                                    onClick = {
-                                        context.startActivity(
-                                            Intent(context, DynamicBarSettingsActivity::class.java),
-                                        )
-                                    },
-                                )
-                            }
-                        }
-
-                        ExpressiveFooter(stringResource(R.string.display_extras_footer))
+                        ExpressiveFooter(stringResource(R.string.edge_light_footer))
                     }
                 }
 
@@ -285,11 +239,9 @@ class DisplayExtrasActivity : ComponentActivity() {
     }
 
     companion object {
-        const val KEY_THREE_FINGER_GESTURE = "three_finger_gesture"
         const val KEY_EDGE_LIGHT_ENABLED = "edge_light_enabled"
         const val KEY_EDGE_LIGHT_COLOR_MODE = "edge_light_color_mode"
         const val KEY_EDGE_LIGHT_CUSTOM_COLOR = "edge_light_custom_color"
-        const val KEY_DYNAMIC_BAR_ENABLED = "ax_dynamic_bar_enabled"
 
         private const val COLOR_MODE_ACCENT = "accent"
         private const val COLOR_MODE_CUSTOM = "custom"
@@ -303,23 +255,6 @@ class DisplayExtrasActivity : ComponentActivity() {
             0xFFFFAB00.toInt(),
             0xFFFF1744.toInt(),
         )
-
-        fun isThreeFingerEnabled(context: Context): Boolean =
-            Settings.System.getIntForUser(
-                context.contentResolver,
-                KEY_THREE_FINGER_GESTURE,
-                0,
-                UserHandle.USER_CURRENT,
-            ) == 1
-
-        fun setThreeFingerEnabled(context: Context, enabled: Boolean) {
-            Settings.System.putIntForUser(
-                context.contentResolver,
-                KEY_THREE_FINGER_GESTURE,
-                if (enabled) 1 else 0,
-                UserHandle.USER_CURRENT,
-            )
-        }
 
         fun isEdgeLightEnabled(context: Context): Boolean =
             Settings.System.getIntForUser(
@@ -371,39 +306,21 @@ class DisplayExtrasActivity : ComponentActivity() {
             )
         }
 
-        fun isDynamicBarEnabled(context: Context): Boolean =
-            Settings.Secure.getIntForUser(
-                context.contentResolver,
-                KEY_DYNAMIC_BAR_ENABLED,
-                0,
-                UserHandle.USER_CURRENT,
-            ) == 1
-
-        fun setDynamicBarEnabled(context: Context, enabled: Boolean) {
-            Settings.Secure.putIntForUser(
-                context.contentResolver,
-                KEY_DYNAMIC_BAR_ENABLED,
-                if (enabled) 1 else 0,
-                UserHandle.USER_CURRENT,
-            )
-        }
-
         fun getSummary(context: Context): String {
-            val active = mutableListOf<String>()
-            if (isThreeFingerEnabled(context)) {
-                active += context.getString(R.string.three_finger_screenshot_title)
+            if (!isEdgeLightEnabled(context)) {
+                return context.getString(R.string.tile_off)
             }
-            if (isEdgeLightEnabled(context)) {
-                active += context.getString(R.string.edge_light_title)
-            }
-            if (isDynamicBarEnabled(context)) {
-                active += context.getString(R.string.dynamic_bar_title)
-            }
-            return if (active.isEmpty()) {
-                context.getString(R.string.display_extras_summary_none)
+            val colorMode = getEdgeLightColorMode(context)
+            val entries = context.resources.getStringArray(R.array.edge_light_color_mode_entries)
+            val values = context.resources.getStringArray(R.array.edge_light_color_mode_values)
+            val modeIndex = values.indexOf(colorMode)
+            val modeLabel = if (modeIndex >= 0 && modeIndex < entries.size) {
+                entries[modeIndex]
             } else {
-                active.joinToString(" · ")
+                null
             }
+            val onLabel = context.getString(R.string.tile_on)
+            return if (modeLabel != null) "$onLabel · $modeLabel" else onLabel
         }
     }
 }

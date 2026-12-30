@@ -102,17 +102,16 @@
         <item>Ripple</item>
     </string-array>
 
-    <!-- Gestures & Edge Light -->
-    <string name="display_extras_title">Gestures &amp; Edge Light</string>
-    <string name="display_extras_summary">Three-finger screenshot, edge light and Dynamic Bar</string>
-    <string name="display_extras_summary_none">Disabled</string>
-    <string name="display_extras_footer">Three-finger screenshot triggers on a downward swipe with three fingers. Edge Light illuminates the screen edges when a notification arrives while ambient display is active. Dynamic Bar shows ongoing events and media in a status bar pill or centered island.</string>
-    <string name="gestures_category_title">Gestures</string>
+    <!-- Three-finger screenshot -->
     <string name="three_finger_screenshot_title">Three-finger screenshot</string>
     <string name="three_finger_screenshot_summary">Swipe down with three fingers to take a screenshot</string>
-    <string name="edge_light_category_title">Edge Light</string>
+    <string name="three_finger_screenshot_footer">Swipe down anywhere on the screen with three fingers to take a screenshot.</string>
+
+    <!-- Edge Light -->
     <string name="edge_light_title">Edge Light</string>
+    <string name="edge_light_summary">Illuminate screen edges for incoming notifications</string>
     <string name="edge_light_switch_summary">Illuminate screen edges for incoming notifications on ambient display</string>
+    <string name="edge_light_footer">Edge Light illuminates the screen edges when a notification arrives while ambient display is active.</string>
     <string name="edge_light_color_mode_title">Color mode</string>
     <string-array name="edge_light_color_mode_entries">
         <item>System accent</item>
@@ -140,13 +139,10 @@
     </string-array>
 
     <!-- Dynamic Bar -->
-    <string name="dynamic_bar_category_title">Dynamic Bar</string>
     <string name="dynamic_bar_title">Dynamic Bar</string>
     <string name="dynamic_bar_summary">Show interactive live activity pills in the status bar and lock screen</string>
     <string name="dynamic_bar_center_island_title">Centered island</string>
     <string name="dynamic_bar_center_island_summary">Anchor the Dynamic Bar around the front camera cutout instead of the status bar</string>
-    <string name="dynamic_bar_configure_title">Configure Dynamic Bar</string>
-    <string name="dynamic_bar_configure_summary">Behavior, appearance, lyrics and event types</string>
     <string name="dynamic_bar_general_category">General</string>
     <string name="dynamic_bar_behavior_category">Behavior</string>
     <string name="dynamic_bar_keyguard_title">Show on lock screen</string>

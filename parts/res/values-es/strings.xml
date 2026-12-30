@@ -102,17 +102,16 @@
         <item>Onda</item>
     </string-array>
 
-    <!-- Gestures & Edge Light -->
-    <string name="display_extras_title">Gestos y luz de bordes</string>
-    <string name="display_extras_summary">Captura con tres dedos, luz de bordes y Dynamic Bar</string>
-    <string name="display_extras_summary_none">Desactivado</string>
-    <string name="display_extras_footer">La captura con tres dedos se activa deslizando tres dedos hacia abajo. La luz de bordes ilumina los laterales al recibir una notificación con la pantalla ambiente activa. Dynamic Bar muestra eventos activos y multimedia en una píldora en la barra de estado o isla centrada.</string>
-    <string name="gestures_category_title">Gestos</string>
+    <!-- Three-finger screenshot -->
     <string name="three_finger_screenshot_title">Captura con 3 dedos</string>
     <string name="three_finger_screenshot_summary">Desliza tres dedos hacia abajo para hacer una captura de pantalla</string>
-    <string name="edge_light_category_title">Luz de bordes</string>
+    <string name="three_finger_screenshot_footer">Desliza tres dedos hacia abajo en cualquier parte de la pantalla para hacer una captura de pantalla.</string>
+
+    <!-- Edge Light -->
     <string name="edge_light_title">Luz de bordes</string>
+    <string name="edge_light_summary">Ilumina los bordes de la pantalla al llegar notificaciones</string>
     <string name="edge_light_switch_summary">Ilumina los bordes de la pantalla al llegar notificaciones en pantalla ambiente</string>
+    <string name="edge_light_footer">La luz de bordes ilumina los laterales de la pantalla al recibir una notificación con la pantalla ambiente activa.</string>
     <string name="edge_light_color_mode_title">Modo de color</string>
     <string-array name="edge_light_color_mode_entries">
         <item>Acento del sistema</item>
@@ -133,13 +132,10 @@
     </string-array>
 
     <!-- Dynamic Bar -->
-    <string name="dynamic_bar_category_title">Dynamic Bar</string>
     <string name="dynamic_bar_title">Dynamic Bar</string>
     <string name="dynamic_bar_summary">Muestra píldoras interactivas de actividad en la barra de estado y pantalla de bloqueo</string>
     <string name="dynamic_bar_center_island_title">Isla centrada</string>
     <string name="dynamic_bar_center_island_summary">Ancla la Dynamic Bar alrededor del recorte de la cámara frontal en lugar de la barra de estado</string>
-    <string name="dynamic_bar_configure_title">Configurar Dynamic Bar</string>
-    <string name="dynamic_bar_configure_summary">Comportamiento, apariencia, letras y tipos de evento</string>
     <string name="dynamic_bar_general_category">General</string>
     <string name="dynamic_bar_behavior_category">Comportamiento</string>
     <string name="dynamic_bar_keyguard_title">Mostrar en pantalla de bloqueo</string>
