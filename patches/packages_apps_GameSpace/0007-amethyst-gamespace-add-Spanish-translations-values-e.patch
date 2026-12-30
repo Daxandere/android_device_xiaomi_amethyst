@@ -1,0 +1,255 @@
+From 94c06be7198c1087f97c5401f8724bd7f7d91987 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 05:03:16 +0000
+Subject: [PATCH] amethyst: gamespace: add Spanish translations (values-es)
+
+---
+ app/src/main/res/values-es/strings.xml | 236 +++++++++++++++++++++++++
+ 1 file changed, 236 insertions(+)
+ create mode 100644 app/src/main/res/values-es/strings.xml
+
+diff --git a/app/src/main/res/values-es/strings.xml b/app/src/main/res/values-es/strings.xml
+new file mode 100644
+index 0000000..cb5fdb6
+--- /dev/null
++++ b/app/src/main/res/values-es/strings.xml
+@@ -0,0 +1,236 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: crDroid Android Project
++     SPDX-FileCopyrightText: Chaldeaprjkt
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++
++    <!-- Game Space -->
++    <string name="settings_title">Game Space</string>
++    <string name="app_selector_label">Elige tu juego</string>
++    <string name="in_game_preferences_title">Opciones en el juego</string>
++    <string name="calls_notifications_title">Llamadas y notificaciones</string>
++    <string name="gestures_overlay_title">Gestos y superposición</string>
++    <string name="game_list_title">Biblioteca</string>
++    <string name="app_search_title">Buscar</string>
++    <string name="add_game">Agregar juego</string>
++    <string name="launch_game">Iniciar juego</string>
++
++    <!-- Quick start apps -->
++    <string name="quick_start_apps_title">Aplicaciones de inicio rápido</string>
++    <string name="quick_start_apps_summary">Selecciona aplicaciones para iniciarlas rápidamente</string>
++
++    <!-- Auto brightness -->
++    <string name="auto_brightness_disabled_title">Desactivar brillo automático</string>
++    <string name="auto_brightness_disabled_summary">Mantener el brillo fijo mientras juegas</string>
++
++    <!-- Three finger swipe -->
++    <string name="three_screenshot_disabled_summary">Desactivar temporalmente el gesto de deslizar con tres dedos mientras juegas</string>
++    <string name="three_screenshot_disabled_title">Desactivar gesto con tres dedos</string>
++
++    <!-- Stay awake -->
++    <string name="stay_awake_title">Mantener pantalla encendida</string>
++    <string name="stay_awake_summary">Evitar que la pantalla se apague mientras juegas</string>
++
++    <!-- Lock gesture -->
++    <string name="lock_gesture_title">Bloquear gestos</string>
++    <string name="lock_gesture_summary">Desactivar gestos de pantalla mientras juegas</string>
++
++    <!-- Per app settings -->
++    <string name="per_app_title">Configurar juego</string>
++    <string name="per_app_mode_title">Modo preferido</string>
++    <string name="per_app_angle_title">Controlador gráfico</string>
++    <string name="per_app_unregister">Quitar %1$s de la biblioteca</string>
++    <string name="per_app_angle_default">Predeterminado</string>
++    <string name="per_app_angle_native">Nativo</string>
++
++    <!-- Ringer Mode -->
++    <string name="in_game_calls_title">Llamadas en el juego</string>
++    <string name="in_game_calls_no_action">Sin acción</string>
++    <string name="in_game_calls_auto_answer">Responder automáticamente</string>
++    <string name="in_game_calls_auto_reject">Rechazar automáticamente</string>
++    <string name="in_game_calls_delay_title">Retraso de acción automática</string>
++    <string name="in_game_calls_delay_entry">%1$d s</string>
++    <string name="in_game_calls_delay_immediately">De inmediato</string>
++    <string name="in_game_calls_received_number">Llamada recibida de %1$s</string>
++    <string name="in_game_call_answering_in">Respondiendo en %1$d s</string>
++    <string name="in_game_call_rejecting_in">Rechazando en %1$d s</string>
++    <string name="in_game_call_incoming">Llamada entrante</string>
++    <string name="in_game_call_unknown">Número desconocido</string>
++    <string name="in_game_calls_rejected_number">Llamada rechazada de %1$s</string>
++
++    <!-- Danmaku Notification Mode -->
++    <string name="danmaku_notification_mode_title">Notificaciones Danmaku</string>
++    <string name="danmaku_notification_mode_summary">Mostrar notificaciones como comentarios flotantes mientras el juego está activo</string>
++
++    <!-- Bypass charging -->
++    <string name="bypass_charge_enabled_title">Carga directa (bypass)</string>
++    <string name="bypass_charge_enabled_summary">Activar carga directa (bypass) mientras juegas</string>
++
++    <!-- Call overlay -->
++    <string name="call_overlay_enabled_title">Ventana flotante de llamadas</string>
++    <string name="call_overlay_enabled_summary">Mostrar una ventana mínima para responder o rechazar llamadas</string>
++
++    <!-- Ringer Mode Options -->
++    <string name="ringer_mode_title">Modo de sonido en el juego</string>
++    <string name="ringer_mode_silent">Silencio</string>
++    <string name="ringer_mode_vibrate">Vibración</string>
++    <string name="ringer_mode_normal">Normal</string>
++    <string name="ringer_mode_no_change">No cambiar</string>
++
++    <!-- Refresh rate lock -->
++    <string name="refresh_rate_lock_title">Bloqueo de tasa de refresco</string>
++    <string name="refresh_rate_lock_none">Sin bloqueo</string>
++    <string name="refresh_rate_lock_entry"><xliff:g id="rate" example="120">%1$d</xliff:g> Hz</string>
++
++    <!-- Game Mode Labels -->
++    <string name="game_mode_unsupported">No compatible</string>
++    <string name="game_mode_balanced">Equilibrado</string>
++    <string name="game_mode_performance">Rendimiento</string>
++    <string name="game_mode_battery">Batería</string>
++
++    <!-- Game Panel -->
++    <string name="save">Guardar</string>
++    <string name="panel_options">Opciones del panel</string>
++    <string name="game_profiles">Perfiles</string>
++    <string name="brightness_slider">Control de brillo</string>
++    <string name="fps_graph">Gráfico de FPS</string>
++    <string name="fps_idle">Inactivo</string>
++    <string name="fps_stability">Estabilidad %1$d%%</string>
++    <string name="latency_ms">%1$d ms</string>
++    <string name="music_controls">Controles de música</string>
++    <string name="music_nothing_playing">Nada reproduciéndose</string>
++    <string name="music_tap_to_play">Toca reproducir para reanudar</string>
++    <string name="crosshair">Mira</string>
++    <string name="crosshair_style">Estilo</string>
++    <string name="crosshair_color">Color</string>
++    <string name="crosshair_size">Tamaño</string>
++    <string name="crosshair_opacity">Opacidad</string>
++    <string name="crosshair_offset_x">Desplazamiento horizontal</string>
++    <string name="crosshair_offset_y">Desplazamiento vertical</string>
++    <string name="crosshair_reset_position">Restablecer posición</string>
++    <string name="crosshair_value_dp">%1$d dp</string>
++    <string name="crosshair_value_percent">%1$d%%</string>
++    <string name="selected_tiles">Accesos seleccionados</string>
++    <string name="available_tiles">Accesos disponibles</string>
++    <string name="drag_tiles_here">Arrastra los accesos aquí</string>
++    <string name="all_tiles_added">Todos los accesos añadidos</string>
++    <string name="fps_stats">mín %1$d | prom %2$d | máx %3$d</string>
++
++    <!-- Tile Labels -->
++    <string name="tile_danmaku">Danmaku</string>
++    <string name="tile_stay_awake">Pantalla activa</string>
++    <string name="tile_wifi">Wi-Fi</string>
++    <string name="tile_dnd">No molestar</string>
++    <string name="tile_fps_info">Info. de FPS</string>
++    <string name="tile_crosshair">Mira</string>
++    <string name="tile_auto_rotate">Rotación auto.</string>
++    <string name="tile_boost_memory">Liberar memoria</string>
++    <string name="tile_settings">Ajustes</string>
++    <string name="tile_airplane_mode">Modo avión</string>
++    <string name="tile_bluetooth">Bluetooth</string>
++    <string name="tile_mobile_data">Datos móviles</string>
++    <string name="tile_touch_boost">Mejora táctil</string>
++    <string name="tile_flashlight">Linterna</string>
++    <string name="tile_dark_mode">Modo oscuro</string>
++    <string name="tile_location">Ubicación</string>
++    <string name="tile_battery_saver">Ahorro de batería</string>
++    <string name="tile_hotspot">Zona Wi-Fi</string>
++    <string name="tile_nfc">NFC</string>
++    <string name="tile_night_light">Luz nocturna</string>
++    <string name="tile_data_saver">Ahorro de datos</string>
++    <string name="tile_color_inversion">Inversión de color</string>
++    <string name="tile_color_correction">Corrección de color</string>
++    <string name="tile_reduce_brightness">Atenuación extra</string>
++    <string name="tile_one_handed">A una mano</string>
++    <string name="tile_heads_up">Notif. flotantes</string>
++    <string name="tile_auto_sync">Sincronización</string>
++    <string name="tile_camera_privacy">Cámara</string>
++    <string name="tile_mic_privacy">Micrófono</string>
++    <string name="tile_work_profile">Perfil de trabajo</string>
++    <string name="tile_usb_tether">Anclaje USB</string>
++    <string name="tile_reading_mode">Modo lectura</string>
++    <string name="tile_power_share">Carga compartida</string>
++    <string name="tile_vpn">VPN</string>
++    <string name="tile_cast">Transmitir</string>
++    <string name="tile_profiles">Perfiles</string>
++    <string name="tile_smart_pixels">Píxeles inteligentes</string>
++    <string name="tile_screen_record">Grabar pantalla</string>
++    <string name="tile_screenshot">Captura</string>
++    <string name="tile_refresh_rate_lock">Tasa de refresco</string>
++
++    <!-- Icon Idle Opacity -->
++    <string name="icon_idle_opacity_title">Opacidad de íconos en reposo</string>
++    <string name="overlay_style_title">Estilo de superposición</string>
++    <string name="overlay_style_default">Predeterminado</string>
++    <string name="overlay_style_glass">Cristal</string>
++    <string name="overlay_style_tinted">Con tinte</string>
++
++    <!-- Auto DND -->
++    <string name="auto_dnd_title">No molestar automático</string>
++    <string name="auto_dnd_summary">Activar No molestar automáticamente al jugar y restaurar al terminar</string>
++
++    <!-- Controller Mapper -->
++    <string name="mapper_press_button">Presiona un botón de tu control o teclado…</string>
++    <string name="mapper_add_point">Agregar punto táctil</string>
++    <string name="mapper_delete_point">Eliminar punto táctil</string>
++    <string name="mapper_map_controls">Mapear controles</string>
++
++    <!-- Content Descriptions (Accessibility) -->
++    <string name="cd_reject">Rechazar</string>
++    <string name="cd_accept">Aceptar</string>
++    <string name="cd_caller_photo">Foto del contacto</string>
++    <string name="cd_previous_track">Pista anterior</string>
++    <string name="cd_next_track">Siguiente pista</string>
++    <string name="cd_play">Reproducir</string>
++    <string name="cd_pause">Pausar</string>
++    <string name="cd_dismiss">Descartar</string>
++    <string name="cd_edit_tiles">Editar accesos</string>
++    <string name="cd_collapse">Contraer</string>
++    <string name="cd_expand">Expandir</string>
++
++    <!-- Game Optimization -->
++    <string name="game_optimization_title">Optimización de inicio</string>
++    <string name="game_memory_management_title">Gestión inteligente de memoria</string>
++    <string name="game_memory_management_summary">Cerrar aplicaciones en segundo plano automáticamente al iniciar juegos</string>
++    <string name="game_cache_management_title">Gestión de caché</string>
++    <string name="game_cache_management_summary_low_storage">Limpiar cachés grandes de juegos al iniciar si queda poco almacenamiento</string>
++    <string name="auto_outdoor_mode_disabled_title">Desactivar modo exterior automático</string>
++    <string name="auto_outdoor_mode_disabled_summary">No aumentar el brillo ni la saturación bajo luz solar intensa mientras juegas</string>
++    <string name="fast_charge_enabled_title">Carga rápida al jugar</string>
++    <string name="fast_charge_enabled_summary">Mantener activa la carga rápida mientras juegas con el cargador conectado</string>
++    <string name="fast_charge_enabled_warning_title">¿Activar carga rápida al jugar?</string>
++    <string name="fast_charge_enabled_warning_message">La carga rápida mientras juegas calienta más la batería y acelera su desgaste. Desactivarla durante las partidas ayuda a reducirlo.</string>
++    <string name="fast_charge_enabled_warning_confirm">Activar de todas formas</string>
++    <string name="high_touch_polling_rate_title">Alta tasa de muestreo táctil</string>
++    <string name="high_touch_polling_rate_summary">Usar alta tasa de muestreo táctil mientras juegas</string>
++    <string name="session_summary_setting_title">Resumen de sesión</string>
++    <string name="session_summary_setting_summary">Mostrar tiempo de juego, FPS, batería y temperatura tras cada partida</string>
++    <string name="session_summary_channel">Resumen de sesión</string>
++    <string name="session_summary_title">Sesión de %1$s</string>
++    <string name="session_summary_played">Jugado: %1$s</string>
++    <string name="session_summary_fps">Promedio %1$d FPS (mín. %2$d, máx. %3$d)</string>
++    <string name="session_summary_stability">Estabilidad de cuadros: %1$d%%</string>
++    <string name="session_summary_battery">Batería usada: %1$d%%</string>
++    <string name="session_summary_temperature">Temperatura máxima: %1$d°C</string>
++    <string name="heat_warning_title">Aviso de temperatura</string>
++    <string name="heat_warning_summary">Avisar cuando el dispositivo se caliente mientras juegas</string>
++    <string name="heat_warning_temp_title">Temperatura de aviso</string>
++    <string name="heat_warning_temp_entry">%1$d°C</string>
++    <string name="heat_battery_mode_title">Cambiar a modo Batería al calentarse</string>
++    <string name="heat_battery_mode_summary">Solo para la sesión actual</string>
++    <string name="heat_warning_toast">El dispositivo se está calentando (%1$d°C)</string>
++    <string name="heat_warning_battery_mode">El dispositivo se está calentando (%1$d°C). Se cambió al modo Batería</string>
++    <string name="game_memory_freed">Se liberaron %1$s de memoria</string>
++    <string name="game_memory_optimal">Sistema en estado óptimo</string>
++
++    <!-- Game auto-detect -->
++    <string name="auto_game_detect_title">Detección automática de juegos</string>
++    <string name="auto_game_detect_summary">Agregar automáticamente aplicaciones marcadas como juegos por su desarrollador</string>
++
++    <string name="double_tap_sleep_disabled_title">Desactivar doble toque para suspender</string>
++    <string name="double_tap_sleep_disabled_summary">Ignorar toques dobles en la barra de estado mientras juegas</string>
++    <string name="generic_search">Buscar</string>
++    <string name="generic_back">Atrás</string>
++</resources>
+-- 
+2.43.0
+
