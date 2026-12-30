@@ -1,0 +1,184 @@
+From 042ec527deb805350f4ffeab85348f8156983e2c Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 05:51:04 +0000
+Subject: [PATCH] amethyst: gamespace: hide performance profile leftovers
+ (panel chip, per-app mode, battery-when-hot)
+
+---
+ .../gamespace/gamebar/GamePanelCard.kt        |  9 ++------
+ .../crdroid/gamespace/gamebar/HeatMonitor.kt  |  5 +----
+ .../gamespace/settings/GameCarousel.kt        | 10 ---------
+ .../settings/PerAppSettingsActivity.kt        | 22 +++++--------------
+ .../gamespace/settings/SettingsScreen.kt      | 11 ----------
+ 5 files changed, 9 insertions(+), 48 deletions(-)
+
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GamePanelCard.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GamePanelCard.kt
+index 2a4d4c9..415cfc6 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GamePanelCard.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GamePanelCard.kt
+@@ -294,7 +294,7 @@ private fun PanelDashboard(
+         verticalArrangement = Arrangement.spacedBy(8.dp),
+     ) {
+         PanelHeader(title, icon, onEdit, onDismiss)
+-        PanelStatus(selectedMode, appSettings.heatWarningTemp.takeIf { appSettings.heatWarning })
++        PanelStatus(appSettings.heatWarningTemp.takeIf { appSettings.heatWarning })
+         if (apps.isNotEmpty()) {
+             QuickStartAppStrip(apps, onDismiss)
+         }
+@@ -366,7 +366,7 @@ private fun PanelHeader(
+ }
+ 
+ @Composable
+-private fun PanelStatus(mode: GameMode, hotTempC: Int?) {
++private fun PanelStatus(hotTempC: Int?) {
+     val battery = rememberBatteryInfo()
+     val context = LocalContext.current
+     val latencyMs by produceState<Int?>(null) {
+@@ -405,11 +405,6 @@ private fun PanelStatus(mode: GameMode, hotTempC: Int?) {
+                 alert = it >= HIGH_LATENCY_MS,
+             )
+         }
+-        StatusChip(
+-            painterResource(mode.icon),
+-            stringResource(mode.label),
+-            highlighted = true,
+-        )
+     }
+ }
+ 
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/HeatMonitor.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/HeatMonitor.kt
+index fa8de75..3796ab4 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/HeatMonitor.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/HeatMonitor.kt
+@@ -4,7 +4,6 @@
+  */
+ package com.crdroid.gamespace.gamebar
+ 
+-import android.app.GameManager
+ import android.content.BroadcastReceiver
+ import android.content.Context
+ import android.content.Intent
+@@ -62,10 +61,8 @@ class HeatMonitor(
+     }
+ 
+     private fun warn(tempC: Float) {
+-        val switched = appSettings.heatBatteryMode &&
+-            gameModeUtils.applySessionGameMode(GameManager.GAME_MODE_BATTERY)
+         val message = context.getString(
+-            if (switched) R.string.heat_warning_battery_mode else R.string.heat_warning_toast,
++            R.string.heat_warning_toast,
+             tempC.roundToInt(),
+         )
+         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/settings/GameCarousel.kt b/app/src/main/kotlin/com/crdroid/gamespace/settings/GameCarousel.kt
+index 22ebdcf..0b3a3fb 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/settings/GameCarousel.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/settings/GameCarousel.kt
+@@ -39,7 +39,6 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.Brush
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.graphicsLayer
+-import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.text.style.TextOverflow
+@@ -47,7 +46,6 @@ import androidx.compose.ui.unit.dp
+ import com.crdroid.gamespace.R
+ import com.crdroid.gamespace.ui.theme.GameSpaceIcon
+ import com.crdroid.gamespace.ui.viewmodel.RegisteredGame
+-import com.crdroid.gamespace.utils.GameModeUtils.Companion.describeGameMode
+ 
+ private val CarouselHeight = 220.dp
+ private val PreferredItemWidth = 176.dp
+@@ -104,7 +102,6 @@ private fun CarouselItemScope.GameCard(
+     onLaunch: () -> Unit,
+     modifier: Modifier,
+ ) {
+-    val context = LocalContext.current
+     val surface = MaterialTheme.colorScheme.surfaceContainerHigh
+     val accent = game.color?.let(::Color) ?: MaterialTheme.colorScheme.primaryContainer
+     val background = remember(accent, surface) {
+@@ -147,13 +144,6 @@ private fun CarouselItemScope.GameCard(
+                     maxLines = 1,
+                     overflow = TextOverflow.Ellipsis,
+                 )
+-                Text(
+-                    text = context.describeGameMode(game.mode),
+-                    style = MaterialTheme.typography.labelMedium,
+-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                    maxLines = 1,
+-                    overflow = TextOverflow.Ellipsis,
+-                )
+             }
+             if (game.launchable) {
+                 FilledIconButton(
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/settings/PerAppSettingsActivity.kt b/app/src/main/kotlin/com/crdroid/gamespace/settings/PerAppSettingsActivity.kt
+index 400ab40..7ee8a09 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/settings/PerAppSettingsActivity.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/settings/PerAppSettingsActivity.kt
+@@ -96,27 +96,17 @@ class PerAppSettingsActivity : Hilt_PerAppSettingsActivity() {
+ 
+     @Composable
+     private fun GameOptions() {
++        if (!viewModel.angleFeatureAvailable) return
+         PreferenceGroup {
+             item {
+                 ListPreference(
+-                    title = stringResource(R.string.per_app_mode_title),
+-                    icon = R.drawable.ic_speed,
+-                    options = viewModel.gameModeOptions,
+-                    value = viewModel.preferredMode,
+-                    onValueChange = viewModel::updatePreferredMode,
++                    title = stringResource(R.string.per_app_angle_title),
++                    icon = R.drawable.ic_developer_board,
++                    options = viewModel.angleDriverOptions,
++                    value = viewModel.angleDriverChoice,
++                    onValueChange = viewModel::updateAngleDriverChoice,
+                 )
+             }
+-            if (viewModel.angleFeatureAvailable) {
+-                item {
+-                    ListPreference(
+-                        title = stringResource(R.string.per_app_angle_title),
+-                        icon = R.drawable.ic_developer_board,
+-                        options = viewModel.angleDriverOptions,
+-                        value = viewModel.angleDriverChoice,
+-                        onValueChange = viewModel::updateAngleDriverChoice,
+-                    )
+-                }
+-            }
+         }
+     }
+ 
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt b/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
+index 7e08f59..a079f3d 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
+@@ -118,7 +118,6 @@ private fun InGameSettings(viewModel: SettingsViewModel, prefs: SharedPreference
+     val heatTemp by prefs.observe(AppSettings.KEY_HEAT_WARNING_TEMP) {
+         getInt(AppSettings.KEY_HEAT_WARNING_TEMP, AppSettings.DEFAULT_HEAT_WARNING_TEMP)
+     }
+-    val heatBatteryMode by prefs.booleanState(AppSettings.KEY_HEAT_BATTERY_MODE, false)
+     val context = LocalContext.current
+     val bypassCharge by viewModel.bypassCharge.collectAsState()
+     val noLock = stringResource(R.string.refresh_rate_lock_none)
+@@ -233,16 +232,6 @@ private fun InGameSettings(viewModel: SettingsViewModel, prefs: SharedPreference
+                 enabled = heatWarning,
+             )
+         }
+-        item {
+-            SwitchPreference(
+-                title = stringResource(R.string.heat_battery_mode_title),
+-                summary = stringResource(R.string.heat_battery_mode_summary),
+-                icon = R.drawable.ic_energy_savings_leaf,
+-                checked = heatBatteryMode,
+-                onCheckedChange = { prefs.edit { putBoolean(AppSettings.KEY_HEAT_BATTERY_MODE, it) } },
+-                enabled = heatWarning,
+-            )
+-        }
+     }
+     if (showFastChargeWarning) {
+         FastChargeWarningDialog(
+-- 
+2.43.0
+
