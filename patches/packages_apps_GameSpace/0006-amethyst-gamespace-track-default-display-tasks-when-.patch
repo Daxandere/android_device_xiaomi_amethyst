@@ -1,0 +1,57 @@
+From 55627437422117decb6b418e8b4020736c167de4 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 02:51:59 +0000
+Subject: [PATCH] amethyst: gamespace: track default display tasks when virtual
+ display is focused
+
+---
+ .../com/crdroid/gamespace/gamebar/GameSideBar.kt      |  2 ++
+ .../com/crdroid/gamespace/gamebar/GameTaskWatcher.kt  | 11 ++++++++++-
+ 2 files changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameSideBar.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameSideBar.kt
+index d588ae1..4c915d5 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameSideBar.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameSideBar.kt
+@@ -223,6 +223,8 @@ class GameSidebar(
+                 gameBarView.visibility = View.INVISIBLE
+                 gameBarView.alpha = 0f
+                 handler.postDelayed(firstPaint, 500)
++            }.onFailure {
++                android.util.Log.e("GameSidebar", "Failed to add gameBarView", it)
+             }
+         }
+     }
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameTaskWatcher.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameTaskWatcher.kt
+index 5380cdd..e7dafbc 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameTaskWatcher.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/GameTaskWatcher.kt
+@@ -33,6 +33,7 @@ import android.os.RemoteException
+ import android.os.UserHandle
+ import android.provider.Settings
+ import android.util.Log
++import android.view.Display
+ 
+ class GameTaskWatcher(private val context: Context) {
+ 
+@@ -185,8 +186,16 @@ class GameTaskWatcher(private val context: Context) {
+         val interactive = powerManager?.isInteractive != false
+         val locked = keyguardManager?.isKeyguardLocked == true
+ 
++        val atm = ActivityTaskManager.getService()
+         val rootTaskInfo = try {
+-            ActivityTaskManager.getService().getFocusedRootTaskInfo()
++            val focused = atm.getFocusedRootTaskInfo()
++            if (focused != null && focused.displayId != Display.DEFAULT_DISPLAY) {
++                atm.getAllRootTaskInfosOnDisplay(Display.DEFAULT_DISPLAY)
++                    .firstOrNull { it.visible && it.topActivity != null }
++                    ?: return
++            } else {
++                focused
++            }
+         } catch (e: RemoteException) {
+             Log.w(TAG, "evaluateForeground exit: failed to get focused root task", e)
+             return
+-- 
+2.43.0
+
