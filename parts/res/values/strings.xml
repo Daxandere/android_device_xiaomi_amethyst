@@ -218,5 +218,8 @@
     <!-- Secure capture -->
     <string name="secure_capture_title">Ignore secure window flags</string>
     <string name="secure_capture_summary">Allow screenshots and screen recording in apps that block capture</string>
-    <string name="secure_capture_footer">Warning: turning this on allows screenshots and screen recordings in banking and other sensitive apps, and the sender may not be notified when protected content is captured. Hardware-protected Widevine L1 DRM content still renders black.</string>
+    <string name="secure_capture_confirm_title">Allow capture in protected apps?</string>
+    <string name="secure_capture_confirm_message">Protected apps (such as banking apps and \"view once\" chats) can be captured in screenshots or screen recordings.\n\nWidevine L1 DRM content will still remain black, and the sender may not be notified.\n\nUse at your own risk.</string>
+    <string name="secure_capture_confirm_enable">Enable</string>
+    <string name="secure_capture_footer">Warning: when enabled, protected apps (banking, \"view once\" messaging, etc.) can be captured or recorded, and the sender may not be notified. Widevine L1 DRM content still renders black. Use at your own risk.</string>
 </resources>

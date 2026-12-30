@@ -211,5 +211,8 @@
     <!-- Secure capture -->
     <string name="secure_capture_title">Ignorar bloqueo de captura</string>
     <string name="secure_capture_summary">Permite hacer capturas y grabar pantalla en apps que lo bloquean</string>
-    <string name="secure_capture_footer">Aviso: al activarlo, las apps bancarias y otras aplicaciones sensibles quedan capturables en capturas y grabaciones, y el remitente puede no ser avisado al capturar contenido protegido. El contenido DRM Widevine L1 sigue viéndose en negro.</string>
+    <string name="secure_capture_confirm_title">¿Permitir captura en apps protegidas?</string>
+    <string name="secure_capture_confirm_message">Las apps protegidas (banca, mensajería con \"ver una vez\", etc.) podrán capturarse o grabarse en pantalla.\n\nEl contenido con DRM Widevine L1 seguirá saliendo en negro y el remitente puede no ser avisado.\n\nÚsalo bajo tu responsabilidad.</string>
+    <string name="secure_capture_confirm_enable">Activar</string>
+    <string name="secure_capture_footer">Aviso: al activarlo, las apps protegidas (banca, mensajería con \"ver una vez\", etc.) podrán capturarse o grabarse, y el remitente puede no ser avisado. El contenido DRM Widevine L1 seguirá saliendo en negro. Úsalo bajo tu responsabilidad.</string>
 </resources>

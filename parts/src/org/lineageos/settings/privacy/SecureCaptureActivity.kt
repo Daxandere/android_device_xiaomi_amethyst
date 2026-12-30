@@ -12,7 +12,12 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,11 +29,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import org.lineageos.settings.R
+import org.lineageos.settings.ui.ExpressiveDialog
 import org.lineageos.settings.ui.ExpressiveFooter
 import org.lineageos.settings.ui.ExpressiveGroup
 import org.lineageos.settings.ui.ExpressiveScaffold
 import org.lineageos.settings.ui.ExpressiveScreen
 import org.lineageos.settings.ui.ExpressiveSwitchRow
+import org.lineageos.settings.ui.ExpressiveTextButton
 import org.lineageos.settings.ui.ExpressiveTheme
 
 class SecureCaptureActivity : ComponentActivity() {
@@ -39,6 +46,7 @@ class SecureCaptureActivity : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             var enabled by remember { mutableStateOf(isEnabled(context)) }
+            var showConfirmDialog by remember { mutableStateOf(false) }
 
             val lifecycleOwner = this@SecureCaptureActivity
             DisposableEffect(lifecycleOwner) {
@@ -64,14 +72,55 @@ class SecureCaptureActivity : ComponentActivity() {
                                     summaryText = stringResource(R.string.secure_capture_summary),
                                     isChecked = enabled,
                                     onChange = { checked ->
-                                        enabled = checked
-                                        setEnabled(context, checked)
+                                        if (checked) {
+                                            showConfirmDialog = true
+                                        } else {
+                                            showConfirmDialog = false
+                                            enabled = false
+                                            setEnabled(context, false)
+                                        }
                                     },
                                 )
                             }
                         }
                         ExpressiveFooter(stringResource(R.string.secure_capture_footer))
                     }
+                }
+
+                if (showConfirmDialog) {
+                    ExpressiveDialog(
+                        onDismissRequest = { showConfirmDialog = false },
+                        title = {
+                            Text(
+                                text = stringResource(R.string.secure_capture_confirm_title),
+                                style = MaterialTheme.typography.headlineSmall,
+                            )
+                        },
+                        text = {
+                            Column(Modifier.verticalScroll(rememberScrollState())) {
+                                Text(
+                                    text = stringResource(R.string.secure_capture_confirm_message),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        },
+                        confirmButton = {
+                            ExpressiveTextButton(
+                                onClick = {
+                                    showConfirmDialog = false
+                                    enabled = true
+                                    setEnabled(context, true)
+                                },
+                            ) {
+                                Text(stringResource(R.string.secure_capture_confirm_enable))
+                            }
+                        },
+                        dismissButton = {
+                            ExpressiveTextButton(onClick = { showConfirmDialog = false }) {
+                                Text(stringResource(android.R.string.cancel))
+                            }
+                        },
+                    )
                 }
             }
         }
