@@ -138,4 +138,77 @@
     <string name="dynamic_bar_summary">Muestra píldoras interactivas de actividad en la barra de estado y pantalla de bloqueo</string>
     <string name="dynamic_bar_center_island_title">Isla centrada</string>
     <string name="dynamic_bar_center_island_summary">Ancla la Dynamic Bar alrededor del recorte de la cámara frontal en lugar de la barra de estado</string>
+    <string name="dynamic_bar_configure_title">Configurar Dynamic Bar</string>
+    <string name="dynamic_bar_configure_summary">Comportamiento, apariencia, letras y tipos de evento</string>
+    <string name="dynamic_bar_general_category">General</string>
+    <string name="dynamic_bar_behavior_category">Comportamiento</string>
+    <string name="dynamic_bar_keyguard_title">Mostrar en pantalla de bloqueo</string>
+    <string name="dynamic_bar_keyguard_summary">Muestra píldoras y controles multimedia en la pantalla de bloqueo</string>
+    <string name="dynamic_bar_compact_notifications_title">Notificaciones compactas</string>
+    <string name="dynamic_bar_compact_notifications_summary">Usa un diseño más compacto para alertas de notificaciones entrantes</string>
+    <string name="dynamic_bar_haptics_title">Respuesta háptica</string>
+    <string name="dynamic_bar_haptics_summary">Vibra al expandir o interactuar con las píldoras de Dynamic Bar</string>
+    <string name="dynamic_bar_chip_morph_title">Animación de transición de chips</string>
+    <string name="dynamic_bar_chip_morph_summary">Anima suavemente la transición entre chips y tarjetas expandidas</string>
+    <string name="dynamic_bar_card_style_title">Estilo de tarjeta</string>
+    <string-array name="dynamic_bar_card_style_entries">
+        <item>Vidrio</item>
+        <item>Colores del panel</item>
+        <item>Negro sólido</item>
+    </string-array>
+    <string name="dynamic_bar_lyrics_category">Letras sincronizadas</string>
+    <string name="dynamic_bar_lyrics_title">Letras sincronizadas</string>
+    <string name="dynamic_bar_lyrics_summary">Muestra la letra en tiempo real durante la reproducción multimedia</string>
+    <string name="dynamic_bar_lyrics_language_title">Idioma de las letras</string>
+    <string-array name="dynamic_bar_lyrics_language_entries">
+        <item>Original</item>
+        <item>Romanizada</item>
+        <item>Traducida</item>
+    </string-array>
+    <string name="dynamic_bar_lyrics_online_translation_title">Traducción en línea</string>
+    <string name="dynamic_bar_lyrics_online_translation_summary">Traduce las letras en línea cuando no haya traducción disponible</string>
+    <string name="dynamic_bar_lyrics_keep_screen_on_title">Mantener pantalla encendida</string>
+    <string name="dynamic_bar_lyrics_keep_screen_on_summary">Evita que la pantalla se apague mientras ves las letras expandidas</string>
+    <string name="dynamic_bar_events_category">Tipos de evento</string>
+    <string name="dynamic_bar_event_call_title">Llamadas</string>
+    <string name="dynamic_bar_event_call_summary">Llamadas entrantes y en curso</string>
+    <string name="dynamic_bar_event_media_title">Multimedia</string>
+    <string name="dynamic_bar_event_media_summary">Controles de reproducción de música y vídeo</string>
+    <string name="dynamic_bar_event_now_playing_title">Identificación de música</string>
+    <string name="dynamic_bar_event_now_playing_summary">Resultados de reconocimiento musical ambiental</string>
+    <string name="dynamic_bar_event_notification_title">Notificaciones</string>
+    <string name="dynamic_bar_event_notification_summary">Alertas de notificaciones entrantes en la barra</string>
+    <string name="dynamic_bar_event_promoted_ongoing_title">Actividades en curso</string>
+    <string name="dynamic_bar_event_promoted_ongoing_summary">Notificaciones continuas destacadas con progreso o estado</string>
+    <string name="dynamic_bar_event_audio_recording_title">Grabación de audio</string>
+    <string name="dynamic_bar_event_audio_recording_summary">Indicador de grabación de voz o audio en curso</string>
+    <string name="dynamic_bar_event_timer_title">Temporizador</string>
+    <string name="dynamic_bar_event_timer_summary">Progreso y controles del temporizador</string>
+    <string name="dynamic_bar_event_stopwatch_title">Cronómetro</string>
+    <string name="dynamic_bar_event_stopwatch_summary">Tiempo transcurrido del cronómetro activo</string>
+    <string name="dynamic_bar_event_alarm_title">Alarma</string>
+    <string name="dynamic_bar_event_alarm_summary">Alarmas próximas y sonando</string>
+    <string name="dynamic_bar_event_charging_title">Carga de batería</string>
+    <string name="dynamic_bar_event_charging_summary">Estado de carga y nivel de batería</string>
+    <string name="dynamic_bar_event_bluetooth_title">Bluetooth</string>
+    <string name="dynamic_bar_event_bluetooth_summary">Dispositivos Bluetooth conectados y su batería</string>
+    <string name="dynamic_bar_event_hotspot_title">Punto de acceso</string>
+    <string name="dynamic_bar_event_hotspot_summary">Estado del punto de acceso y dispositivos conectados</string>
+    <string name="dynamic_bar_event_vpn_title">VPN</string>
+    <string name="dynamic_bar_event_vpn_summary">Estado de la conexión VPN activa</string>
+    <string name="dynamic_bar_event_ringer_title">Modo de sonido</string>
+    <string name="dynamic_bar_event_ringer_summary">Cambios entre sonido, vibración y silencio</string>
+    <string name="dynamic_bar_event_torch_title">Linterna</string>
+    <string name="dynamic_bar_event_torch_summary">Estado de la linterna y control de brillo</string>
+    <string name="dynamic_bar_event_biometric_unlock_title">Desbloqueo biométrico</string>
+    <string name="dynamic_bar_event_biometric_unlock_summary">Indicador de desbloqueo por huella o rostro</string>
+    <string name="dynamic_bar_event_clipboard_title">Portapapeles</string>
+    <string name="dynamic_bar_event_clipboard_summary">Vista previa de textos e imágenes copiados</string>
+    <string name="dynamic_bar_event_sports_title">Marcadores deportivos</string>
+    <string name="dynamic_bar_event_sports_summary">Marcadores y estado de partidos en directo</string>
+    <string name="dynamic_bar_event_app_switch_title">Cambio rápido de apps</string>
+    <string name="dynamic_bar_event_app_switch_summary">Selector rápido entre aplicaciones recientes</string>
+    <string name="dynamic_bar_event_aosp_chip_title">Chips del sistema</string>
+    <string name="dynamic_bar_event_aosp_chip_summary">Chips estándar de actividad del sistema</string>
+    <string name="dynamic_bar_settings_footer">Los cambios se aplican de inmediato en la interfaz del sistema. Desactivar un tipo de evento solo oculta esa categoría y mantiene activas las demás.</string>
 </resources>

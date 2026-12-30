@@ -6,6 +6,7 @@
 package org.lineageos.settings.display
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.os.UserHandle
@@ -28,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,10 +43,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import org.lineageos.settings.R
 import org.lineageos.settings.ui.ExpressiveDialog
 import org.lineageos.settings.ui.ExpressiveFooter
 import org.lineageos.settings.ui.ExpressiveGroup
+import org.lineageos.settings.ui.ExpressiveNavRow
 import org.lineageos.settings.ui.ExpressiveRow
 import org.lineageos.settings.ui.ExpressiveScaffold
 import org.lineageos.settings.ui.ExpressiveScreen
@@ -62,13 +67,25 @@ class DisplayExtrasActivity : ComponentActivity() {
             var threeFingerEnabled by remember { mutableStateOf(isThreeFingerEnabled(context)) }
             var edgeLightEnabled by remember { mutableStateOf(isEdgeLightEnabled(context)) }
             var dynamicBarEnabled by remember { mutableStateOf(isDynamicBarEnabled(context)) }
-            var dynamicBarCenterIsland by remember {
-                mutableStateOf(isDynamicBarCenterIsland(context))
-            }
             var colorMode by remember { mutableStateOf(getEdgeLightColorMode(context)) }
             var customColor by remember { mutableIntStateOf(getEdgeLightCustomColor(context)) }
             var showColorModeDialog by remember { mutableStateOf(false) }
             var showCustomColorDialog by remember { mutableStateOf(false) }
+
+            val lifecycleOwner = this@DisplayExtrasActivity
+            DisposableEffect(lifecycleOwner) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        threeFingerEnabled = isThreeFingerEnabled(context)
+                        edgeLightEnabled = isEdgeLightEnabled(context)
+                        dynamicBarEnabled = isDynamicBarEnabled(context)
+                        colorMode = getEdgeLightColorMode(context)
+                        customColor = getEdgeLightCustomColor(context)
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
 
             val colorModeEntries = stringArrayResource(R.array.edge_light_color_mode_entries)
             val colorModeValues = stringArrayResource(R.array.edge_light_color_mode_values)
@@ -158,14 +175,13 @@ class DisplayExtrasActivity : ComponentActivity() {
                                 )
                             }
                             item {
-                                ExpressiveSwitchRow(
-                                    titleText = stringResource(R.string.dynamic_bar_center_island_title),
-                                    summaryText = stringResource(R.string.dynamic_bar_center_island_summary),
-                                    isChecked = dynamicBarCenterIsland,
-                                    isEnabled = dynamicBarEnabled,
-                                    onChange = { enabled ->
-                                        dynamicBarCenterIsland = enabled
-                                        setDynamicBarCenterIsland(context, enabled)
+                                ExpressiveNavRow(
+                                    title = stringResource(R.string.dynamic_bar_configure_title),
+                                    summary = stringResource(R.string.dynamic_bar_configure_summary),
+                                    onClick = {
+                                        context.startActivity(
+                                            Intent(context, DynamicBarSettingsActivity::class.java),
+                                        )
                                     },
                                 )
                             }
@@ -274,7 +290,6 @@ class DisplayExtrasActivity : ComponentActivity() {
         const val KEY_EDGE_LIGHT_COLOR_MODE = "edge_light_color_mode"
         const val KEY_EDGE_LIGHT_CUSTOM_COLOR = "edge_light_custom_color"
         const val KEY_DYNAMIC_BAR_ENABLED = "ax_dynamic_bar_enabled"
-        const val KEY_DYNAMIC_BAR_CENTER_ISLAND = "ax_dynamic_bar_center_island"
 
         private const val COLOR_MODE_ACCENT = "accent"
         private const val COLOR_MODE_CUSTOM = "custom"
@@ -368,23 +383,6 @@ class DisplayExtrasActivity : ComponentActivity() {
             Settings.Secure.putIntForUser(
                 context.contentResolver,
                 KEY_DYNAMIC_BAR_ENABLED,
-                if (enabled) 1 else 0,
-                UserHandle.USER_CURRENT,
-            )
-        }
-
-        fun isDynamicBarCenterIsland(context: Context): Boolean =
-            Settings.Secure.getIntForUser(
-                context.contentResolver,
-                KEY_DYNAMIC_BAR_CENTER_ISLAND,
-                0,
-                UserHandle.USER_CURRENT,
-            ) == 1
-
-        fun setDynamicBarCenterIsland(context: Context, enabled: Boolean) {
-            Settings.Secure.putIntForUser(
-                context.contentResolver,
-                KEY_DYNAMIC_BAR_CENTER_ISLAND,
                 if (enabled) 1 else 0,
                 UserHandle.USER_CURRENT,
             )

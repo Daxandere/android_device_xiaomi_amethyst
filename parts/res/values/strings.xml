@@ -143,6 +143,79 @@
     <string name="dynamic_bar_category_title">Dynamic Bar</string>
     <string name="dynamic_bar_title">Dynamic Bar</string>
     <string name="dynamic_bar_summary">Show interactive live activity pills in the status bar and lock screen</string>
-    <string name="dynamic_bar_center_island_title">Center island</string>
+    <string name="dynamic_bar_center_island_title">Centered island</string>
     <string name="dynamic_bar_center_island_summary">Anchor the Dynamic Bar around the front camera cutout instead of the status bar</string>
+    <string name="dynamic_bar_configure_title">Configure Dynamic Bar</string>
+    <string name="dynamic_bar_configure_summary">Behavior, appearance, lyrics and event types</string>
+    <string name="dynamic_bar_general_category">General</string>
+    <string name="dynamic_bar_behavior_category">Behavior</string>
+    <string name="dynamic_bar_keyguard_title">Show on lock screen</string>
+    <string name="dynamic_bar_keyguard_summary">Display Dynamic Bar pills and media controls on the lock screen</string>
+    <string name="dynamic_bar_compact_notifications_title">Compact notifications</string>
+    <string name="dynamic_bar_compact_notifications_summary">Use a more compact layout for incoming notification alerts</string>
+    <string name="dynamic_bar_haptics_title">Haptic feedback</string>
+    <string name="dynamic_bar_haptics_summary">Vibrate when expanding or interacting with Dynamic Bar pills</string>
+    <string name="dynamic_bar_chip_morph_title">Chip morph animation</string>
+    <string name="dynamic_bar_chip_morph_summary">Smoothly animate transitions between collapsed chips and expanded cards</string>
+    <string name="dynamic_bar_card_style_title">Card style</string>
+    <string-array name="dynamic_bar_card_style_entries">
+        <item>Frosted</item>
+        <item>Shade colors</item>
+        <item>Solid black</item>
+    </string-array>
+    <string name="dynamic_bar_lyrics_category">Synced lyrics</string>
+    <string name="dynamic_bar_lyrics_title">Synced lyrics</string>
+    <string name="dynamic_bar_lyrics_summary">Show live lyrics in the Dynamic Bar during media playback</string>
+    <string name="dynamic_bar_lyrics_language_title">Lyrics language</string>
+    <string-array name="dynamic_bar_lyrics_language_entries">
+        <item>Original</item>
+        <item>Romanized</item>
+        <item>Translated</item>
+    </string-array>
+    <string name="dynamic_bar_lyrics_online_translation_title">Online translation</string>
+    <string name="dynamic_bar_lyrics_online_translation_summary">Translate lyrics online when a translated track is unavailable</string>
+    <string name="dynamic_bar_lyrics_keep_screen_on_title">Keep screen on</string>
+    <string name="dynamic_bar_lyrics_keep_screen_on_summary">Prevent the display from sleeping while viewing expanded lyrics</string>
+    <string name="dynamic_bar_events_category">Event types</string>
+    <string name="dynamic_bar_event_call_title">Calls</string>
+    <string name="dynamic_bar_event_call_summary">Ongoing and incoming phone calls</string>
+    <string name="dynamic_bar_event_media_title">Media playback</string>
+    <string name="dynamic_bar_event_media_summary">Active music and video playback controls</string>
+    <string name="dynamic_bar_event_now_playing_title">Now Playing</string>
+    <string name="dynamic_bar_event_now_playing_summary">Ambient music recognition results</string>
+    <string name="dynamic_bar_event_notification_title">Notifications</string>
+    <string name="dynamic_bar_event_notification_summary">Incoming notification alerts in the bar</string>
+    <string name="dynamic_bar_event_promoted_ongoing_title">Live updates</string>
+    <string name="dynamic_bar_event_promoted_ongoing_summary">Promoted ongoing notifications with progress or status</string>
+    <string name="dynamic_bar_event_audio_recording_title">Audio recording</string>
+    <string name="dynamic_bar_event_audio_recording_summary">Active voice or screen audio recording indicator</string>
+    <string name="dynamic_bar_event_timer_title">Timer</string>
+    <string name="dynamic_bar_event_timer_summary">Countdown timer progress and controls</string>
+    <string name="dynamic_bar_event_stopwatch_title">Stopwatch</string>
+    <string name="dynamic_bar_event_stopwatch_summary">Running stopwatch elapsed time</string>
+    <string name="dynamic_bar_event_alarm_title">Alarm</string>
+    <string name="dynamic_bar_event_alarm_summary">Upcoming and ringing alarms</string>
+    <string name="dynamic_bar_event_charging_title">Charging</string>
+    <string name="dynamic_bar_event_charging_summary">Charging status and battery level updates</string>
+    <string name="dynamic_bar_event_bluetooth_title">Bluetooth</string>
+    <string name="dynamic_bar_event_bluetooth_summary">Connected Bluetooth devices and battery status</string>
+    <string name="dynamic_bar_event_hotspot_title">Hotspot</string>
+    <string name="dynamic_bar_event_hotspot_summary">Wi-Fi hotspot status and connected device count</string>
+    <string name="dynamic_bar_event_vpn_title">VPN</string>
+    <string name="dynamic_bar_event_vpn_summary">Active VPN connection status</string>
+    <string name="dynamic_bar_event_ringer_title">Ringer mode</string>
+    <string name="dynamic_bar_event_ringer_summary">Sound, vibrate and silent mode changes</string>
+    <string name="dynamic_bar_event_torch_title">Flashlight</string>
+    <string name="dynamic_bar_event_torch_summary">Flashlight status and brightness toggle</string>
+    <string name="dynamic_bar_event_biometric_unlock_title">Biometric unlock</string>
+    <string name="dynamic_bar_event_biometric_unlock_summary">Fingerprint and face unlock feedback on lock screen</string>
+    <string name="dynamic_bar_event_clipboard_title">Clipboard</string>
+    <string name="dynamic_bar_event_clipboard_summary">Recent copied text and image previews</string>
+    <string name="dynamic_bar_event_sports_title">Sports scores</string>
+    <string name="dynamic_bar_event_sports_summary">Live sports match scores and status</string>
+    <string name="dynamic_bar_event_app_switch_title">Quick app switch</string>
+    <string name="dynamic_bar_event_app_switch_summary">Quick switcher for recently used apps</string>
+    <string name="dynamic_bar_event_aosp_chip_title">System status chips</string>
+    <string name="dynamic_bar_event_aosp_chip_summary">Standard Android ongoing status bar chips</string>
+    <string name="dynamic_bar_settings_footer">Changes apply immediately to System UI. Turning off an event type hides only that category while keeping other Dynamic Bar activities active.</string>
 </resources>

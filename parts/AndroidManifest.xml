@@ -203,6 +203,13 @@
                 android:value="content://org.lineageos.settings.summary/displayExtrasSummary" />
         </activity>
 
+        <!-- Dynamic Bar Settings (opened from Display Extras) -->
+        <activity
+            android:name=".display.DynamicBarSettingsActivity"
+            android:label="@string/dynamic_bar_title"
+            android:theme="@style/Theme.SubSettingsBase.Expressive"
+            android:exported="false" />
+
         <!-- Display Saturation tile service -->
         <service
             android:name=".saturation.SaturationTileService"
