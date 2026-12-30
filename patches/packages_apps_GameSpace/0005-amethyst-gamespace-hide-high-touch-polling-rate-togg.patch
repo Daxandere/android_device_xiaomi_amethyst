@@ -1,0 +1,42 @@
+From 27bd29f272bac1fe58efc805856dc8730d416d48 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 00:51:31 +0000
+Subject: [PATCH] amethyst: gamespace: hide high touch polling rate toggle
+
+---
+ .../com/crdroid/gamespace/settings/SettingsScreen.kt | 12 ------------
+ 1 file changed, 12 deletions(-)
+
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt b/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
+index 883c6e0..7e08f59 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/settings/SettingsScreen.kt
+@@ -111,7 +111,6 @@ private fun InGameSettings(viewModel: SettingsViewModel, prefs: SharedPreference
+     val refreshRate by prefs.stringState(AppSettings.KEY_REFRESH_RATE_LOCK, "0")
+     val noDoubleTapSleep by prefs.booleanState(AppSettings.KEY_DOUBLE_TAP_SLEEP_DISABLE, true)
+     val sessionSummary by prefs.booleanState(AppSettings.KEY_SESSION_SUMMARY, true)
+-    val highTouchPolling by prefs.booleanState(AppSettings.KEY_HIGH_TOUCH_POLLING_RATE, false)
+     val fastCharge by prefs.booleanState(AppSettings.KEY_FAST_CHARGE_ENABLED, false)
+     val noAutoOutdoor by prefs.booleanState(AppSettings.KEY_AUTO_OUTDOOR_MODE_DISABLE, true)
+     var showFastChargeWarning by rememberSaveable { mutableStateOf(false) }
+@@ -205,17 +204,6 @@ private fun InGameSettings(viewModel: SettingsViewModel, prefs: SharedPreference
+                 onCheckedChange = { prefs.edit { putBoolean(AppSettings.KEY_DOUBLE_TAP_SLEEP_DISABLE, it) } },
+             )
+         }
+-        if (viewModel.highTouchPollingSupported) {
+-            item {
+-                SwitchPreference(
+-                    title = stringResource(R.string.high_touch_polling_rate_title),
+-                    summary = stringResource(R.string.high_touch_polling_rate_summary),
+-                    icon = R.drawable.ic_touch_app,
+-                    checked = highTouchPolling,
+-                    onCheckedChange = { prefs.edit { putBoolean(AppSettings.KEY_HIGH_TOUCH_POLLING_RATE, it) } },
+-                )
+-            }
+-        }
+         item {
+             SwitchPreference(
+                 title = stringResource(R.string.session_summary_setting_title),
+-- 
+2.43.0
+
