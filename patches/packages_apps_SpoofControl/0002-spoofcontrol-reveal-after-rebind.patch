@@ -1,0 +1,169 @@
+From 862db8a849a57ac138eacaad17ad970ea57986a3 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 04:15:51 +0000
+Subject: [PATCH 2/2] amethyst: SpoofControl: reveal switch list after rebind
+ and retry boot restore
+
+Change-Id: Iea687dbc1990f525640c0afcfb5016f99f87054b
+---
+ .../spoofcontrol/BootCompletedReceiver.java   | 34 ++++++++++++--
+ .../spoofcontrol/SpoofControlFragment.java    | 44 +++++++++++++++++--
+ 2 files changed, 71 insertions(+), 7 deletions(-)
+
+diff --git a/src/org/lineageos/amethyst/spoofcontrol/BootCompletedReceiver.java b/src/org/lineageos/amethyst/spoofcontrol/BootCompletedReceiver.java
+index 75aa8c7..edd57b9 100644
+--- a/src/org/lineageos/amethyst/spoofcontrol/BootCompletedReceiver.java
++++ b/src/org/lineageos/amethyst/spoofcontrol/BootCompletedReceiver.java
+@@ -8,11 +8,14 @@ import android.content.BroadcastReceiver;
+ import android.content.Context;
+ import android.content.Intent;
+ import android.content.SharedPreferences;
++import android.os.Handler;
++import android.os.Looper;
+ import android.os.ServiceManager;
+ import android.util.Log;
+ 
+ public class BootCompletedReceiver extends BroadcastReceiver {
+     private static final String TAG = "SpoofControlBoot";
++    private static final long RETRY_DELAY_MS = 5000L;
+ 
+     @Override
+     public void onReceive(Context context, Intent intent) {
+@@ -30,16 +33,41 @@ public class BootCompletedReceiver extends BroadcastReceiver {
+             return;
+         }
+ 
++        if (tryRestoreGameDefaultFrameRate()) {
++            return;
++        }
++
++        Log.w(TAG, "GameManagerService unavailable on boot; retrying once in 5s");
++        final PendingResult pendingResult = goAsync();
++        try {
++            new Handler(Looper.getMainLooper()).postDelayed(() -> {
++                try {
++                    if (!tryRestoreGameDefaultFrameRate()) {
++                        Log.w(TAG, "GameManagerService still unavailable after boot retry");
++                    }
++                } finally {
++                    pendingResult.finish();
++                }
++            }, RETRY_DELAY_MS);
++        } catch (RuntimeException e) {
++            pendingResult.finish();
++            throw e;
++        }
++    }
++
++    private static boolean tryRestoreGameDefaultFrameRate() {
+         try {
+             IGameManagerService gameManager = IGameManagerService.Stub.asInterface(
+                     ServiceManager.getService(Context.GAME_SERVICE));
+             if (gameManager != null) {
+                 gameManager.toggleGameDefaultFrameRate(false);
+-            } else {
+-                Log.w(TAG, "GameManagerService unavailable on boot");
++                return true;
+             }
++            Log.w(TAG, "GameManagerService unavailable on boot");
++            return false;
+         } catch (Exception e) {
+-            Log.e(TAG, "Unable to restore game default frame rate on boot", e);
++            Log.w(TAG, "Unable to restore game default frame rate on boot", e);
++            return false;
+         }
+     }
+ }
+diff --git a/src/org/lineageos/amethyst/spoofcontrol/SpoofControlFragment.java b/src/org/lineageos/amethyst/spoofcontrol/SpoofControlFragment.java
+index 7113eb1..a74f1dd 100644
+--- a/src/org/lineageos/amethyst/spoofcontrol/SpoofControlFragment.java
++++ b/src/org/lineageos/amethyst/spoofcontrol/SpoofControlFragment.java
+@@ -46,13 +46,39 @@ public class SpoofControlFragment extends PreferenceFragmentCompat {
+     private boolean mUpdating;
+     private boolean mClosing;
+     private boolean mFirstRefreshApplied;
++    private RecyclerView.ItemAnimator mOriginalItemAnimator;
+     private long mRequest;
++    private final Runnable mRevealFrame2Runnable = () -> {
++        if (!isAdded() || mClosing || getView() == null) return;
++        RecyclerView listView = getListView();
++        if (listView != null) {
++            listView.jumpDrawablesToCurrentState();
++            listView.setAlpha(1f);
++            if (mOriginalItemAnimator != null) {
++                listView.setItemAnimator(mOriginalItemAnimator);
++                mOriginalItemAnimator = null;
++            }
++        }
++    };
++    private final Runnable mRevealFrame1Runnable = () -> {
++        if (!isAdded() || mClosing || getView() == null) return;
++        RecyclerView listView = getListView();
++        if (listView != null) {
++            listView.postOnAnimation(mRevealFrame2Runnable);
++        }
++    };
+     private final Runnable mRevealListRunnable = () -> {
+         if (!isAdded() || mClosing || getView() == null) return;
+         RecyclerView listView = getListView();
+         if (listView != null) {
++            listView.removeCallbacks(mRevealFrame1Runnable);
++            listView.removeCallbacks(mRevealFrame2Runnable);
+             listView.jumpDrawablesToCurrentState();
+             listView.setAlpha(1f);
++            if (mOriginalItemAnimator != null) {
++                listView.setItemAnimator(mOriginalItemAnimator);
++                mOriginalItemAnimator = null;
++            }
+         }
+     };
+     private static final String GAME_DEFAULT_FRAME_RATE_DISABLED_PROP =
+@@ -132,8 +158,10 @@ public class SpoofControlFragment extends PreferenceFragmentCompat {
+         mFirstRefreshApplied = false;
+         RecyclerView listView = getListView();
+         if (listView != null) {
++            mOriginalItemAnimator = listView.getItemAnimator();
++            listView.setItemAnimator(null);
+             listView.setAlpha(0f);
+-            listView.postDelayed(mRevealListRunnable, 180L);
++            listView.postDelayed(mRevealListRunnable, 400L);
+         }
+     }
+ 
+@@ -143,9 +171,16 @@ public class SpoofControlFragment extends PreferenceFragmentCompat {
+             RecyclerView listView = getListView();
+             if (listView != null) {
+                 listView.removeCallbacks(mRevealListRunnable);
++                listView.removeCallbacks(mRevealFrame1Runnable);
++                listView.removeCallbacks(mRevealFrame2Runnable);
+                 listView.setAlpha(1f);
++                if (mOriginalItemAnimator != null) {
++                    listView.setItemAnimator(mOriginalItemAnimator);
++                    mOriginalItemAnimator = null;
++                }
+             }
+         }
++        mOriginalItemAnimator = null;
+         super.onDestroyView();
+     }
+ 
+@@ -358,12 +393,13 @@ public class SpoofControlFragment extends PreferenceFragmentCompat {
+     }
+ 
+     private void revealListView() {
+-        if (getView() == null) return;
++        if (!isAdded() || mClosing || getView() == null) return;
+         RecyclerView listView = getListView();
+         if (listView != null) {
+             listView.removeCallbacks(mRevealListRunnable);
+-            listView.jumpDrawablesToCurrentState();
+-            listView.setAlpha(1f);
++            listView.removeCallbacks(mRevealFrame1Runnable);
++            listView.removeCallbacks(mRevealFrame2Runnable);
++            listView.postOnAnimation(mRevealFrame1Runnable);
+         }
+     }
+ 
+-- 
+2.56.0.windows.4
+

@@ -8,14 +8,15 @@
 # Resuelve la raiz del arbol desde la ubicacion de este script
 # (device/xiaomi/amethyst/patches -> raiz de los24) y aplica en orden
 # con `git am --3way` (saltando de forma idempotente parches ya aplicados):
-#   patches/frameworks_base/0001..0015-*.patch       -> frameworks/base
+#   patches/frameworks_base/0001..0016-*.patch       -> frameworks/base
 #   patches/packages_apps_ThemePicker/*.patch         -> packages/apps/ThemePicker
 #   patches/system_sepolicy/*.patch                   -> system/sepolicy
 #   patches/packages_apps_GameSpace/*.patch           -> packages/apps/GameSpace
 #   patches/packages_apps_LMOFreeform/*.patch         -> packages/apps/LMOFreeform
 #   patches/packages_apps_LineageParts/*.patch        -> packages/apps/LineageParts
+#   patches/packages_apps_SpoofControl/*.patch        -> packages/apps/SpoofControl
 #
-# Orden en frameworks/base (0001..0015):
+# Orden en frameworks/base (0001..0016):
 #   0001-* : backend de native spoof (MANAGE_NATIVE_SPOOF) [obligatorio]
 #   0002-* : SystemUI QS a 90 Hz con MediaDataManager y blur [obligatorio]
 #   0003-* : ocultar fecha duplicada en DIGITAL_CLOCK_WEATHER [opcional]
@@ -31,6 +32,7 @@
 #   0013-* : altura maxima y desplazamiento superior de isla AxDynamicBar configurables por overlay [obligatorio]
 #   0014-* : fallback generico de etiqueta BiometricUnlock en AxDynamicBar [obligatorio]
 #   0015-* : habilitar Setting disable_secure_windows en builds user [obligatorio]
+#   0016-* : SystemUI suprime Dynamic Bar con GameSpace Danmaku activo [obligatorio]
 #
 # Nota: 0006, 0007 y 0009 modifican Settings.java en orden secuencial, por lo que
 # deben aplicarse siempre en orden numerico (0001 -> 0010).
@@ -61,17 +63,14 @@ Uso: apply_patches.sh [--skip-optional] [--help]
   --help            Muestra esta ayuda.
 
 Aplica en orden:
-  - frameworks_base: 0001, 0002, [0003, 0004], 0005, 0006 (3-finger +
-    supresion GameSpace), 0007 (Edge Light), 0008 (puente screenrecord),
-    0009 (SystemUI DynamicBar), [0010] (LMOFreeform, opcional si falta packages/apps/LMOFreeform),
-    0011 (traducciones ES AxDynamicBar), 0012 (cadenas fijas AxDynamicBar),
-    0013 (altura y offset de isla AxDynamicBar por overlay), 0014 (fallback BiometricUnlock)
-    y 0015 (disable_secure_windows en builds user).
+  - frameworks_base: 0001..0016 (0003, 0004 y 0010 opcionales; 0016 = Dynamic Bar
+    suprimida con GameSpace Danmaku).
   - packages_apps_ThemePicker/*.patch
   - system_sepolicy/*.patch
   - packages_apps_GameSpace/*.patch (requiere checkout packages/apps/GameSpace).
   - packages_apps_LMOFreeform/*.patch (si existe checkout packages/apps/LMOFreeform).
   - packages_apps_LineageParts/*.patch (requiere checkout packages/apps/LineageParts).
+  - packages_apps_SpoofControl/*.patch (requiere checkout packages/apps/SpoofControl).
 EOF
 }
 
@@ -108,12 +107,14 @@ SEPOLICY_REPO="$TREE_ROOT/system/sepolicy"
 GAMESPACE_REPO="$TREE_ROOT/packages/apps/GameSpace"
 LMOFREEFORM_REPO="$TREE_ROOT/packages/apps/LMOFreeform"
 LINEAGEPARTS_REPO="$TREE_ROOT/packages/apps/LineageParts"
+SPOOFCONTROL_REPO="$TREE_ROOT/packages/apps/SpoofControl"
 FWB_PATCH_DIR="$SCRIPT_DIR/frameworks_base"
 THEMEPICKER_PATCH_DIR="$SCRIPT_DIR/packages_apps_ThemePicker"
 SEPOLICY_PATCH_DIR="$SCRIPT_DIR/system_sepolicy"
 GAMESPACE_PATCH_DIR="$SCRIPT_DIR/packages_apps_GameSpace"
 LMOFREEFORM_PATCH_DIR="$SCRIPT_DIR/packages_apps_LMOFreeform"
 LINEAGEPARTS_PATCH_DIR="$SCRIPT_DIR/packages_apps_LineageParts"
+SPOOFCONTROL_PATCH_DIR="$SCRIPT_DIR/packages_apps_SpoofControl"
 
 for dir in "$FWB_PATCH_DIR" "$THEMEPICKER_PATCH_DIR" "$SEPOLICY_PATCH_DIR"; do
   if [ ! -d "$dir" ]; then
@@ -135,6 +136,7 @@ sepolicy_patches=("$SEPOLICY_PATCH_DIR"/*.patch)
 gamespace_patches=("$GAMESPACE_PATCH_DIR"/*.patch)
 lmofreeform_patches=("$LMOFREEFORM_PATCH_DIR"/*.patch)
 lineageparts_patches=("$LINEAGEPARTS_PATCH_DIR"/*.patch)
+spoofcontrol_patches=("$SPOOFCONTROL_PATCH_DIR"/*.patch)
 shopt -u nullglob
 
 if [ "${#fwb_patches[@]}" -eq 0 ]; then
@@ -155,6 +157,10 @@ if [ "${#gamespace_patches[@]}" -gt 0 ] && ! git -C "$GAMESPACE_REPO" rev-parse 
 fi
 if [ "${#lineageparts_patches[@]}" -gt 0 ] && ! git -C "$LINEAGEPARTS_REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "ERROR: existen parches en $LINEAGEPARTS_PATCH_DIR pero falta el repositorio Git: $LINEAGEPARTS_REPO" >&2
+  exit 1
+fi
+if [ "${#spoofcontrol_patches[@]}" -gt 0 ] && ! git -C "$SPOOFCONTROL_REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "ERROR: existen parches en $SPOOFCONTROL_PATCH_DIR pero falta el repositorio Git: $SPOOFCONTROL_REPO" >&2
   exit 1
 fi
 
@@ -229,7 +235,7 @@ apply_one() {
   fi
 }
 
-# frameworks/base: 0001..0015 en orden (0003, 0004 y 0010 son opcionales).
+# frameworks/base: 0001..0016 en orden (0003, 0004 y 0010 son opcionales).
 for patch in "${fwb_patches[@]}"; do
   base="$(basename "$patch")"
   if [ "$SKIP_OPTIONAL" = "1" ]; then
@@ -279,6 +285,13 @@ fi
 if [ "${#lineageparts_patches[@]}" -gt 0 ]; then
   for patch in "${lineageparts_patches[@]}"; do
     apply_one "$LINEAGEPARTS_REPO" "$patch"
+  done
+fi
+
+# packages/apps/SpoofControl: obligatorio si existen parches en patches/packages_apps_SpoofControl.
+if [ "${#spoofcontrol_patches[@]}" -gt 0 ]; then
+  for patch in "${spoofcontrol_patches[@]}"; do
+    apply_one "$SPOOFCONTROL_REPO" "$patch"
   done
 fi
 

@@ -1,0 +1,101 @@
+From 48f2cf308c16443df461ca94c9fb1bde21eee4f4 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 02:18:28 +0000
+Subject: [PATCH] amethyst: SystemUI: suppress Dynamic Bar notifications when
+ GameSpace Danmaku is active
+
+Change-Id: I500fe18ed4f338645b8dfb8b29a614f5cdaa5dee
+---
+ .../data/source/NotificationIslandManager.kt  | 41 +++++++++++++++++++
+ 1 file changed, 41 insertions(+)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/NotificationIslandManager.kt b/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/NotificationIslandManager.kt
+index 91c9581b2..9b09c9313 100644
+--- a/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/NotificationIslandManager.kt
++++ b/packages/SystemUI/src/com/android/systemui/axdynamicbar/data/source/NotificationIslandManager.kt
+@@ -26,10 +26,12 @@ import com.android.systemui.axdynamicbar.model.RecordingState
+ import com.android.systemui.dagger.SysUISingleton
+ import com.android.systemui.dagger.qualifiers.Application
+ import com.android.systemui.util.ScrimUtils
++import com.android.systemui.util.settings.GlobalSettings
+ import java.util.Objects
+ import java.util.concurrent.ConcurrentHashMap
+ import javax.inject.Inject
+ import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.Job
+ import kotlinx.coroutines.delay
+ import kotlinx.coroutines.channels.BufferOverflow
+@@ -46,9 +48,11 @@ class NotificationIslandManager
+ constructor(
+     @Application private val context: Context,
+     @Application private val applicationScope: CoroutineScope,
++    private val globalSettings: GlobalSettings,
+ ) {
+     companion object {
+         private const val TAG = "NotificationIslandManager"
++        private const val GAMESPACE_DANMAKU_ACTIVE = "gamespace_danmaku_active"
+ 
+         private const val RECORDER_REMOVAL_GRACE_MS = 3_000L
+ 
+@@ -188,6 +192,18 @@ constructor(
+     var onAlarmEvent: ((IslandEvent.Alarm) -> Unit)? = null
+     var onNotificationPosted: ((IslandEvent.Notification) -> Unit)? = null
+ 
++    init {
++        if (SystemClock.elapsedRealtime() < 180_000L) {
++            applicationScope.launch(Dispatchers.IO) {
++                try {
++                    globalSettings.putInt(GAMESPACE_DANMAKU_ACTIVE, 0)
++                } catch (e: Exception) {
++                    Log.w(TAG, "Failed to reset $GAMESPACE_DANMAKU_ACTIVE on boot", e)
++                }
++            }
++        }
++    }
++
+     @Volatile private var listening = false
+     @Volatile private var timerJob: Job? = null
+ 
+@@ -471,6 +487,9 @@ constructor(
+                 }
+                 if (sbn.isOngoing) return
+                 if ("notification" in disabledTypes) return
++                if (isGameSpaceDanmakuActive() && isDanmakuEligible(sbn, extras)) {
++                    return
++                }
+                 if (isSilent) {
+                     seenSignatures.remove(sbn.key)
+                     synchronized(notificationLock) {
+@@ -1385,6 +1404,28 @@ constructor(
+         return 31L * sbn.notification.`when` + Objects.hash(title, text, lastLine)
+     }
+ 
++    private fun isGameSpaceDanmakuActive(): Boolean =
++        try {
++            globalSettings.getInt(GAMESPACE_DANMAKU_ACTIVE, 0) == 1
++        } catch (_: Exception) {
++            false
++        }
++
++    // Mirrors GameSpace's DanmakuServiceListener eligibility and extractDanmakuText()
++    // (isClearable && !isOngoing, non-blank title/text, skipping group headers containing appLabel;
++    // interruption filter is already handled downstream by AxDynamicBarInteractor.shouldSuppressForDndOrRinger).
++    private fun isDanmakuEligible(sbn: StatusBarNotification, extras: Bundle): Boolean {
++        if (!sbn.isClearable || sbn.isOngoing) return false
++        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
++            ?: extras.getCharSequence(Notification.EXTRA_TITLE_BIG)?.toString()
++        val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
++        val appLabel = sbn.packageName?.let { appLabel(it) } ?: ""
++        if (!title.isNullOrBlank() && appLabel.isNotBlank()) {
++            if (sbn.isGroup && title.contains(appLabel, ignoreCase = true)) return false
++        }
++        return !title.isNullOrBlank() || !text.isNullOrBlank()
++    }
++
+     private fun isFromSelf(msg: Notification.MessagingStyle.Message, extras: Bundle): Boolean {
+         val sender = msg.senderPerson ?: return true   // null sender == the device user
+         val self = extras.getParcelable(Notification.EXTRA_MESSAGING_PERSON, Person::class.java)
+-- 
+2.56.0.windows.4
+

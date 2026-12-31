@@ -1,0 +1,106 @@
+From 57903544b3adaea2dcff43a7919a4123df8f55e6 Mon Sep 17 00:00:00 2001
+From: Daxandere <daxandere@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 02:18:26 +0000
+Subject: [PATCH] amethyst: GameSpace: publish gamespace_danmaku_active state
+ for Dynamic Bar
+
+---
+ app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt   | 3 +++
+ .../kotlin/com/crdroid/gamespace/data/GameSession.kt     | 3 +++
+ .../kotlin/com/crdroid/gamespace/data/SystemSettings.kt  | 9 +++++++++
+ .../com/crdroid/gamespace/gamebar/SessionService.kt      | 1 +
+ 4 files changed, 16 insertions(+)
+
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt b/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt
+index 7b5dda6..e8bef17 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/GameSpace.kt
+@@ -18,6 +18,7 @@ package com.crdroid.gamespace
+ 
+ import android.app.Application
+ import com.crdroid.gamespace.data.GameSession
++import com.crdroid.gamespace.data.SystemSettings
+ import com.crdroid.gamespace.gamebar.GameTaskWatcher
+ import dagger.hilt.android.HiltAndroidApp
+ import javax.inject.Inject
+@@ -26,12 +27,14 @@ import javax.inject.Inject
+ class GameSpace : Hilt_GameSpace() {
+ 
+     @Inject lateinit var session: GameSession
++    @Inject lateinit var systemSettings: SystemSettings
+     private lateinit var taskWatcher: GameTaskWatcher
+ 
+     override fun onCreate() {
+         super.onCreate()
+         // Restore settings left behind if the process died mid-session.
+         session.unregister()
++        systemSettings.setDanmakuActive(false)
+         taskWatcher = GameTaskWatcher(this).also { it.start() }
+     }
+ }
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt b/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt
+index 27e3a65..a94f437 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/data/GameSession.kt
+@@ -94,10 +94,12 @@ class GameSession @Inject constructor(
+         }
+         state = saved
+         systemSettings.stayAwake = appSettings.stayAwake
++        systemSettings.setDanmakuActive(appSettings.danmakuNotification)
+     }
+ 
+     fun unregister() {
+         systemSettings.stayAwake = false
++        systemSettings.setDanmakuActive(false)
+         val orig = state ?: return
+         orig.autoBrightness?.let { systemSettings.autoBrightness = it }
+         orig.statusbarBrightness?.let { systemSettings.statusbarBrightness = it }
+@@ -120,6 +122,7 @@ class GameSession @Inject constructor(
+             current.headsup = null
+         }
+         state = current
++        systemSettings.setDanmakuActive(enabled)
+     }
+ 
+     fun setStayAwake(enabled: Boolean) {
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt b/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
+index bcab47e..2837e2e 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/data/SystemSettings.kt
+@@ -21,6 +21,7 @@ import android.content.Context
+ import android.os.PowerManager
+ import android.os.UserHandle
+ import android.provider.Settings
++import android.util.Log
+ import com.crdroid.gamespace.utils.GameModeUtils
+ import lineageos.hardware.LiveDisplayManager
+ import lineageos.health.HealthInterface
+@@ -178,5 +179,13 @@ class SystemSettings @Inject constructor(
+             )
+         }
+ 
++    fun setDanmakuActive(active: Boolean) {
++        try {
++            Settings.Global.putInt(resolver, "gamespace_danmaku_active", active.toInt())
++        } catch (e: Exception) {
++            Log.w("SystemSettings", "setDanmakuActive failed", e)
++        }
++    }
++
+     private fun Boolean.toInt() = if (this) 1 else 0
+ }
+diff --git a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt
+index 658068b..9100072 100644
+--- a/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt
++++ b/app/src/main/kotlin/com/crdroid/gamespace/gamebar/SessionService.kt
+@@ -237,6 +237,7 @@ class SessionService : Hilt_SessionService() {
+         PreferenceManager.getDefaultSharedPreferences(this)
+             .unregisterOnSharedPreferenceChangeListener(preferenceListener)
+         stopGameSession()
++        settings.setDanmakuActive(false)
+         tileRepository.onRefreshRateLockChanged = null
+         tileRepository.dispose()
+         gameModeUtils.unbind()
+-- 
+2.56.0.windows.4
+
