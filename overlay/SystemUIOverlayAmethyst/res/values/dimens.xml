@@ -14,6 +14,6 @@
     <dimen name="max_shade_window_blur_radius">24dp</dimen>
 
     <!-- AxDynamicBar centered island bounds -->
-    <dimen name="dynamic_bar_island_max_height">28dp</dimen>
+    <dimen name="dynamic_bar_island_max_height">34dp</dimen>
     <dimen name="dynamic_bar_island_top_offset">2dp</dimen>
 </resources>
